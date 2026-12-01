@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/logos/gutenbergkg_banner.png" alt="GutenbergKG — The Knowledge Press" width="720"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logos/gutenbergkg_banner.png">
+    <img src="assets/logos/gutenbergkg_banner_paper.png" alt="GutenbergKG — The Knowledge Press" width="720"/>
+  </picture>
 </p>
 
 <p align="center">
