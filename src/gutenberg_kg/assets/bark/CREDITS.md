@@ -1,8 +1,8 @@
 # Bark textures
 
-All from ambientCG (https://ambientcg.com), CC0 1.0: the colour map of each
-1K JPG set, recompressed (pine, birch, willow and poplar also downscaled to
-384 x 384); no other changes. The same files the Knowledge Press web forest
+The table's files are from ambientCG (https://ambientcg.com), CC0 1.0: the colour map of each
+1K JPG set, recompressed (pine, birch, willow, poplar and maple also
+downscaled to 384 x 384); no other changes. The same files the Knowledge Press web forest
 uses (`knowledge_press/web/public/textures/bark/`).
 
 | File | Source |
@@ -16,3 +16,8 @@ uses (`knowledge_press/web/public/textures/bark/`).
 | `birch_color.jpg` | Bark 010 (https://ambientcg.com/view?id=Bark010) |
 | `willow_color.jpg` | Bark 002 (https://ambientcg.com/view?id=Bark002) |
 | `poplar_color.jpg` | Bark 007 (https://ambientcg.com/view?id=Bark007) |
+| `maple_color.jpg` | Bark 011 (https://ambientcg.com/view?id=Bark011) |
+
+`douglas_color.jpg` (the Douglas fir) is Poly Haven's **pine_bark**
+(https://polyhaven.com/a/pine_bark), CC0 1.0, by Dimitrios Savva: the 1K
+diffuse JPG, downscaled to 512 x 512 and recompressed; no other changes.

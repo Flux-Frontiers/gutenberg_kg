@@ -8,6 +8,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Sugar maple and Douglas fir.** American literature now grows sugar maples
+  and natural history Douglas firs, as in the Knowledge Press web forest. Both
+  have their own leaf outline and bark (ambientCG Bark 011; Poly Haven
+  `pine_bark`, CC0). Needs kgmodule-utils 0.33.0, now the floor.
+- **`scripts/forest_table.py`** writes the genre map and leaf outlines as JSON,
+  the fixture the web forest's parity test checks its own copies against.
+
+### Changed
+
+- **Leaf outlines synced with the web forest.** The fir spray is six pointed
+  needles a side (was twelve blunt ones), pine needles have three points (were
+  four), and the oak leaf keeps its sharp lobes (was smoothed). Hero trees now
+  carry the leaves the web forest draws.
+
 ## [1.43.1] - 2026-11-23
 
 ### Security
