@@ -125,14 +125,15 @@ MAX_EDGES: int = 4000
 
 #: Genre → tree species (a key of :data:`kg_utils.viz3d.SPECIES`).  The
 #: Knowledge Press web forest (``web/src/game/species.ts``) maps genres the
-#: same way; keep the two tables in step.
+#: same way; its parity test reads ``scripts/forest_table.py``'s output and
+#: fails when the two tables differ.
 GENRE_SPECIES: dict[str, str] = {
     "philosophy": "oak",
     "english-literature": "chestnut",
-    "american-literature": "chestnut",
+    "american-literature": "maple",
     "biography": "chestnut",
     "science-fiction": "fir",
-    "natural-history": "fir",
+    "natural-history": "douglas",
     "french-literature": "plane",
     "world-literature": "plane",
     "spanish": "plane",
