@@ -1180,14 +1180,14 @@ word-list = ["pyahocorasick"]
 
 [[package]]
 name = "diary-kg"
-version = "0.101.0"
+version = "0.101.1"
 description = "A knowledge graph builder and semantic search engine for diaries and journals"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "diary_kg-0.101.0-py3-none-any.whl", hash = "sha256:a9b411f7d89c8b28d47b6a857df93981e978261577f0c24d26cdcd5819df1275"},
-    {file = "diary_kg-0.101.0.tar.gz", hash = "sha256:cd3cd64b6f4ea6014bf0ff86665b34305c6aa4b3711f655bdf596ccdbcdd794c"},
+    {file = "diary_kg-0.101.1-py3-none-any.whl", hash = "sha256:e489c95101ecd93f12c5e9c4a38cc05b091b1fd3b5ea348a0d30b34b8ee6766e"},
+    {file = "diary_kg-0.101.1.tar.gz", hash = "sha256:64cf0283cf79cc0914c38e8763f690d3a49abda649dcae881fa298140586448e"},
 ]
 
 [package.dependencies]
@@ -1976,15 +1976,15 @@ referencing = ">=0.31.0"
 
 [[package]]
 name = "kg-rag"
-version = "0.19.2"
+version = "0.21.0"
 description = "Orchestration layer for the KGRAG(tm) components."
 optional = true
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 markers = "extra == \"kgdeps\""
 files = [
-    {file = "kg_rag-0.19.2-py3-none-any.whl", hash = "sha256:93e088a48f0db10eeca6ef21ef1eeec92f9548149ce454f5ddaa4b9d64dfe527"},
-    {file = "kg_rag-0.19.2.tar.gz", hash = "sha256:e64eb9b3453d1ebba06267dfdc8351261dc42536a9150d0fd13728d09a70cefd"},
+    {file = "kg_rag-0.21.0-py3-none-any.whl", hash = "sha256:d284c97af169e297c3cd667a883781b977bacf335af20babe626ccc60110bd8d"},
+    {file = "kg_rag-0.21.0.tar.gz", hash = "sha256:21a7d7b665c4b41fa78e86882f5aaa1887910d6b84512abf57073ec34b09c7b3"},
 ]
 
 [package.dependencies]
@@ -6780,4 +6780,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "c2f50c7d075a95263086ae7d463de09e4067d37bb2e50d83cb5eb283e34e095c"
+content-hash = "be92b406f320187554befd103aa0f87aad9f5e66ce4d4fa0891cd93bf918fb7c"
