@@ -30,6 +30,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   now also fails when the lock header or a CI pin disagrees with
   `requires-poetry`, and the release skill checks the Poetry version before
   any relock.
+- **kg-rag floor 0.21.0 and diary-kg floor 0.101.1**, with the lock and the
+  worker image's `KG_RAG_VERSION` and `DIARY_KG_VERSION` moved to match.
 
 ### Fixed
 
