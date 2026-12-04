@@ -44,7 +44,7 @@ def test_every_species_in_the_table_exists():
     assert set(GENRE_SPECIES.values()) <= set(SPECIES)
     assert DEFAULT_SPECIES in SPECIES
     assert species_for("no-such-genre") == DEFAULT_SPECIES
-    # All nine species grow somewhere in the corpus.
+    # All eleven species grow somewhere in the corpus.
     assert set(GENRE_SPECIES.values()) == set(SPECIES)
 
 

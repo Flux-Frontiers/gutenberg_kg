@@ -2,8 +2,8 @@
 Species leaf outlines for the hero tree.
 
 Each species grows a leaf of its own outline rather than one flattened
-ellipsoid: a lobed oak leaf, a palmate plane leaf, a fir or pine needle spray,
-and ovate leaves of different widths for the rest.  The outlines are the Knowledge
+ellipsoid: a lobed oak leaf, palmate plane and maple leaves, fir, pine and
+Douglas fir needle sprays, and ovate leaves of different widths for the rest.  The outlines are the Knowledge
 Press web forest's (``web/src/game/species.ts`` in knowledge_press), in true
 proportions: a leaf runs from its stalk at ``y = -1`` to its tip at ``y = 1``,
 ``x`` across it.
@@ -76,18 +76,14 @@ _PLANE_HALF = (
 )  # fmt: skip
 
 
-def _needle_spray(n: int, top: float, span: float, base: float, amp: float, rise: float) -> tuple:
-    """Half a spray of blunt needles either side of a stem, longest mid-spray."""
+def _fir_spray() -> tuple:
+    """Half a fir spray: six slender, pointed needles a side, longest mid-spray."""
     out: list[tuple[float, float]] = []
+    n = 6
     for k in range(n):
-        y = top - span * k / (n - 1)
-        reach = base + amp * np.sin(np.pi * (k + 1) / (n + 1))
-        out += [
-            (0.05, y + 0.045 * rise),
-            (reach, y + 0.12 * rise),
-            (reach + 0.01, y + 0.08 * rise),
-            (0.05, y - 0.04),
-        ]
+        y = 0.8 - 1.5 * k / (n - 1)
+        reach = 0.14 + 0.2 * np.sin(np.pi * (k + 1) / (n + 1))
+        out += [(0.05, y + 0.06), (reach, y + 0.2), (0.05, y - 0.06)]
     out.append((0.04, -1.0))
     return tuple(out)
 
@@ -99,22 +95,47 @@ def _pine_tuft() -> tuple:
     for k in range(n):
         y = 0.68 - 1.2 * k / (n - 1)
         reach = 0.3 + 0.28 * np.sin(np.pi * (k + 1) / (n + 1))
-        out += [(0.04, y + 0.03), (reach, y + 0.3), (reach + 0.015, y + 0.26), (0.04, y - 0.05)]
+        out += [(0.04, y + 0.03), (reach, y + 0.3), (0.04, y - 0.05)]
     out.append((0.035, -1.0))
+    return tuple(out)
+
+
+# Sugar maple: five lobes. A squarish central lobe and two broad side lobes
+# reaching out and up, each with a few large pointed teeth, then a small basal
+# pair; rounded sinuses between them.
+_MAPLE_HALF = (
+    (0.08, 0.86), (0.2, 0.9), (0.17, 0.7), (0.16, 0.52), (0.2, 0.43), (0.27, 0.47),
+    (0.36, 0.62), (0.42, 0.78), (0.48, 0.64), (0.78, 0.56), (0.64, 0.4), (0.72, 0.26),
+    (0.52, 0.2), (0.42, 0.1), (0.45, 0), (0.6, -0.1), (0.4, -0.18), (0.14, -0.22),
+    (0.05, -0.2), (0.03, -0.5),
+)  # fmt: skip
+
+
+def _douglas_spray() -> tuple:
+    """Half a Douglas fir spray: short, blunt needles set all round the twig."""
+    out: list[tuple[float, float]] = []
+    n = 7
+    for k in range(n):
+        y = 0.82 - 1.6 * k / (n - 1)
+        reach = 0.17 + 0.07 * np.sin(np.pi * (k + 1) / (n + 1))
+        out += [(0.05, y + 0.05), (reach, y + 0.1), (0.05, y - 0.05)]
+    out.append((0.04, -1.0))
     return tuple(out)
 
 
 #: Species -> leaf outline; every key of :data:`kg_utils.viz3d.SPECIES`.
 LEAF_SHAPES: dict[str, LeafShape] = {
-    "oak": LeafShape(half=_OAK_HALF, smooth=True),
+    "oak": LeafShape(half=_OAK_HALF),
     "chestnut": LeafShape(width=0.36),
-    "fir": LeafShape(half=_needle_spray(12, 0.86, 1.62, 0.12, 0.2, 1.0)),
+    "fir": LeafShape(half=_fir_spray()),
     "plane": LeafShape(half=_PLANE_HALF),
     "blackthorn": LeafShape(width=0.7),
     "pine": LeafShape(half=_pine_tuft()),
     "birch": LeafShape(width=0.5),
     "willow": LeafShape(width=0.16),
     "poplar": LeafShape(width=0.62),
+    "maple": LeafShape(half=_MAPLE_HALF),
+    "douglas": LeafShape(half=_douglas_spray()),
 }
 
 

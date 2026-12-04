@@ -8,6 +8,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Sugar maple and Douglas fir.** American literature now grows sugar maples
+  and natural history Douglas firs, as in the Knowledge Press web forest. Both
+  have their own leaf outline and bark (ambientCG Bark 011; Poly Haven
+  `pine_bark`, CC0). Needs kgmodule-utils 0.33.0, now the floor.
+- **`scripts/forest_table.py`** writes the genre map and leaf outlines as JSON,
+  the fixture the web forest's parity test checks its own copies against.
+
+### Changed
+
+- **Leaf outlines synced with the web forest.** The fir spray is six pointed
+  needles a side (was twelve blunt ones), pine needles have three points (were
+  four), and the oak leaf keeps its sharp lobes (was smoothed). Hero trees now
+  carry the leaves the web forest draws.
+- **One Poetry writes `poetry.lock`: 2.4.3.** `pyproject.toml` sets
+  `requires-poetry = "==2.4.3"`, and every CI `snok/install-poetry` step pins
+  the same version (they were unpinned). Poetry 2.5.x drops part of the
+  nvidia markers; an older one rewrites the lock. `tests/test_lock_markers.py`
+  now also fails when the lock header or a CI pin disagrees with
+  `requires-poetry`, and the release skill checks the Poetry version before
+  any relock.
+
 ### Fixed
 
 - **A request's `image_backend` override reads the environment like the
@@ -18,15 +41,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   a switch. The logic moved to `serve/image_backends.py`
   (`image_synth_for_backend`), which loads no indices, so it is now tested.
 
-### Changed
+## [1.43.1] - 2026-11-23
 
-- **One Poetry writes `poetry.lock`: 2.4.3.** `pyproject.toml` sets
-  `requires-poetry = "==2.4.3"`, and every CI `snok/install-poetry` step pins
-  the same version (they were unpinned). Poetry 2.5.x drops part of the
-  nvidia markers; an older one rewrites the lock. `tests/test_lock_markers.py`
-  now also fails when the lock header or a CI pin disagrees with
-  `requires-poetry`, and the release skill checks the Poetry version before
-  any relock.
+### Security
+
+- **imagewright floor raised to 0.2.0** in `pyproject.toml`,
+  `docker/requirements-image.txt` and `docker/requirements-sdxl.txt`, with the
+  lock moved to match. imagewright 0.2.0 leaves `ImageConfig.api_key` out of
+  the dataclass `repr()`, so printing or logging an image config no longer
+  exposes the OpenAI key. It also adds `imagewright service install`; no API
+  this repo uses changed.
 
 ## [1.43.0] - 2026-11-23
 

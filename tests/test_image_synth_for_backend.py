@@ -71,7 +71,7 @@ def test_openai_override_gets_the_key(monkeypatch, key_var):
     synth = image_synth_for_backend("openai", _default())
     cfg = synth._cfg  # pylint: disable=protected-access
     assert cfg.backend is ImageBackend.OPENAI
-    assert cfg.api_key == "sk-test"
+    assert cfg.api_key == "sk-test"  # pragma: allowlist secret
 
 
 def test_switching_backend_drops_the_defaults_model(monkeypatch):
