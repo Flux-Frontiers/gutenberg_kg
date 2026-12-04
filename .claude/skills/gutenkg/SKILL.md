@@ -9,14 +9,16 @@ description: >
   corpus status/survey, snapshots (save/list/show/diff), live stats (status),
   3-D visualiser (viz3d), growth timeline (viz-timeline), batch workflows, catalog
   file format, corpus layout, text-to-markdown pipeline, or Gutenberg IDs.
-  Repo: /Users/egs/repos/gutenberg_kg/.
+  Repo: ~/repos/gutenberg_kg.
 ---
 
 # gutenkg Skill
 
-`gutenkg` is the CLI for GutenbergKG (v1.2.0). Run from repo root after `poetry install`.
+`gutenkg` is the CLI for GutenbergKG. Run it from the gutenberg_kg repo root
+after `poetry install`: `cd ~/repos/gutenberg_kg` first. Every relative path
+in this skill is relative to that root.
 
-Repo: `/Users/egs/repos/gutenberg_kg/`
+Repo: `~/repos/gutenberg_kg` (https://github.com/Flux-Frontiers/gutenberg_kg)
 Catalog files: `scripts/catalogs/<genre>.txt`
 Corpus: `corpus/`
 Snapshots: `corpus/.snapshots/`
