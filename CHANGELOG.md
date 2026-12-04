@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-12-03
+
 ### Added
 
 - **Sugar maple and Douglas fir.** American literature now grows sugar maples
