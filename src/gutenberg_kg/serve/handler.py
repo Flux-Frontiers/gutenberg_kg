@@ -367,7 +367,7 @@ def _make_embedder():
 
     :returns: A ready-to-use ``SentenceTransformerEmbedder`` instance.
     """
-    from kg_rag._embedders import SentenceTransformerEmbedder
+    from kg_utils.embedder import SentenceTransformerEmbedder
 
     print(f"[startup] loading embedder: {EMBED_MODEL}")
     emb = SentenceTransformerEmbedder(EMBED_MODEL)
