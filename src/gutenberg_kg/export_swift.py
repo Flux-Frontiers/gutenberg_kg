@@ -1664,7 +1664,7 @@ def _make_embedder():
         that skips the step instead.
     """
     try:
-        from kg_rag._embedders import SentenceTransformerEmbedder  # noqa: PLC0415
+        from kg_utils.embedder import SentenceTransformerEmbedder  # noqa: PLC0415
 
         return SentenceTransformerEmbedder(EMBED_MODEL)
     except Exception as exc:  # noqa: BLE001 — any import/download failure

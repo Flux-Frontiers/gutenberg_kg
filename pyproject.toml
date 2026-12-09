@@ -111,6 +111,10 @@ dependencies = [
     "doc-kg (>=0.30.0)",  # chunk text keeps source whitespace (item 83); transformers 5.x, see kgdeps
     "diary-kg (>=0.101.1)",
     "hf-transfer (>=0.1.9,<0.2.0)",
+    # Inherited through doc-kg and kgmodule-utils[semantic], neither of which
+    # caps it; capped here so a fresh install cannot resolve 6.x, which the
+    # fleet has not adopted.
+    "sentence-transformers>=5.4.1,<6",
     # The image client: `gutenkg imagine` and the MCP image tools find an image
     # server and send it the request through imagewright (click, httpx, pillow;
     # no model stack).
