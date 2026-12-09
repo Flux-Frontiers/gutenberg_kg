@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.44.1] - 2026-12-09
+
 ### Changed
 
 - **The export and the worker take their embedder from kg_utils.**
