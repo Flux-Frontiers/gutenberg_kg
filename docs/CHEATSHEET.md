@@ -286,7 +286,9 @@ titles contain an em dash.
 ## On-Device Corpus Packs
 
 Build the SQLite packs the native app searches locally (see
-[On-device corpus packs](ON_DEVICE.md)).
+[On-device corpus packs](ON_DEVICE.md)). Run the export from the
+gutenberg_kg checkout: it reads `corpus/` for the whitespace between
+chunks and stops with an error when the corpus is missing.
 
 ```bash
 gutenkg export-swift                      # → bundles/gutenberg-all/swift/

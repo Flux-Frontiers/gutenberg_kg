@@ -119,8 +119,9 @@ chunks with it, so a seam inside a paragraph or a verse line reads as the
 source has it rather than as a blank line. It is NULL when the two chunks
 overlap, when other text such as a heading sits between them, or when the
 chunk's text does not match its source slice; the reader then falls back to
-a blank line. Filling it reads `corpus/`, so an export without the corpus
-leaves it empty, and diaries carry none yet.
+a blank line. Filling it reads `corpus/` beside the checkout's `src/`, so
+run `export-swift` from the gutenberg_kg checkout; from an installed
+package it stops with an error. Diaries carry none yet.
 
 `passages.id` is `<kg_name>:<node_id>`, not the source node id verbatim.
 Diary node ids name the entry file within a book but not the book, and every
