@@ -396,6 +396,17 @@ class TestGuards:
                 ExportOptions(bundle=bundle, out=tmp_path / "x", dtype="fp16", golden=False)
             )
 
+    def test_refuses_to_export_without_the_corpus(self, bundle, tmp_path, monkeypatch):
+        # What an installed package sees: CORPUS_ROOT resolves into the
+        # environment, where there is no corpus to read chunk gaps from.
+        import gutenberg_kg.export_swift as export_module
+
+        monkeypatch.setattr(export_module, "CORPUS_ROOT", tmp_path / "site-packages" / "corpus")
+        out = tmp_path / "swift"
+        with pytest.raises(ExportError, match="no corpus at"):
+            export_swift(ExportOptions(bundle=bundle, out=out, with_vectors=False, golden=False))
+        assert not out.exists()
+
 
 class TestHelpers:
     def test_rrf_matches_the_handlers_arithmetic(self):

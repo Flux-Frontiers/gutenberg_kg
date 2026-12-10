@@ -1933,6 +1933,15 @@ def export_swift(options: ExportOptions, *, progress=None) -> ExportReport:
 
     if options.dtype not in ("int8", "float"):
         raise ExportError(f"dtype must be 'int8' or 'float', got {options.dtype!r}")
+    # CORPUS_ROOT sits beside src/ in the checkout. From an installed package it
+    # points into the environment, and the export used to skip the chunk gaps
+    # without a word, shipping packs whose chapters lose text at every seam.
+    if not CORPUS_ROOT.is_dir():
+        raise ExportError(
+            f"no corpus at {CORPUS_ROOT}. The export reads it for the gaps between "
+            "chunks, and packs without them lose text where chunks meet. Run gutenkg "
+            "from the gutenberg_kg checkout (`make export-swift`)."
+        )
 
     bundle = locate_bundle(Path(options.bundle))
     out = options.resolved_out()
@@ -1997,7 +2006,7 @@ def export_swift(options: ExportOptions, *, progress=None) -> ExportReport:
             dtype=options.dtype,
             max_chars=options.max_chars,
             with_vectors=options.with_vectors,
-            corpus_root=CORPUS_ROOT if CORPUS_ROOT.is_dir() else None,
+            corpus_root=CORPUS_ROOT,
             progress=say,
         )
     )

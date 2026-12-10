@@ -99,10 +99,10 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 # here and the pre-install layer fetches that package twice per cold build.
 # KGMODULE_UTILS_VERSION sat at 0.10.0 against a >=0.12.1 floor for exactly that
 # reason. Keep every ARG == the lock.
-ARG KG_RAG_VERSION=0.21.0
-ARG KGMODULE_UTILS_VERSION=0.33.0
-ARG DOC_KG_VERSION=0.30.0
-ARG DIARY_KG_VERSION=0.101.1
+ARG KG_RAG_VERSION=0.24.0
+ARG KGMODULE_UTILS_VERSION=0.35.0
+ARG DOC_KG_VERSION=0.31.0
+ARG DIARY_KG_VERSION=0.103.0
 RUN pip install --no-cache-dir \
     "fastapi==0.163.2" \
     "uvicorn[standard]==0.54.0" \
