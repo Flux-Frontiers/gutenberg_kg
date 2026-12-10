@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- **The KG pins move to the 2026-12-10 releases:** kg-rag 0.23.0,
+- **The KG pins move to the 2026-12-10 releases:** kg-rag 0.24.0,
   kgmodule-utils 0.35.0, doc-kg 0.31.0 and diary-kg 0.103.0, in the
   `pyproject.toml` floors, the lock and the worker image's build ARGs.
   Nothing else in the lock moved.
