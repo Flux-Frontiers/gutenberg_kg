@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.44.2] - 2026-12-10
+
 ### Changed
 
 - **The KG pins move to the 2026-12-10 releases:** kg-rag 0.24.0,
