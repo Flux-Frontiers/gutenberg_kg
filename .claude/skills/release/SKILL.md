@@ -325,11 +325,14 @@ only with approval: it uploads several GB to Docker Hub under the user's
 account. The user launches it (it is a long build):
 
 ```bash
+make rebuild && make scan-image          # fix every finding before publishing
 make publish-worker-image RUNTIME=docker
 docker buildx imagetools inspect docker.io/egsuchanek/corpus-gutenberg:latest
+make scan-image SCAN_IMAGE=registry://docker.io/egsuchanek/corpus-gutenberg:latest
 ```
 
-The inspect must list `linux/amd64` and `linux/arm64`. Use `RUNTIME=docker`:
+The security scan is required: Dependabot does not read images. The inspect
+must list `linux/amd64` and `linux/arm64`. Use `RUNTIME=docker`:
 pushing from `RUNTIME=apple` failed on the keychain on 2026-09-24. The full
 procedure and its pitfalls are in `docs/INSTALLATION.md`, "Publishing the
 worker image".

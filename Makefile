@@ -66,6 +66,7 @@
 #   make up    RUNTIME=apple    — everything: worker + chat UI + image server
 #   make down  RUNTIME=apple    — stop and delete both containers + image servers
 #   make down-all               — kill containers under both runtimes, stop both runtimes
+#   make scan-image             — list fixable vulnerabilities (before and after a publish)
 #   make publish-worker-image   — build linux/amd64 + linux/arm64 and push to $(REGISTRY_IMAGE)
 #   make pull-worker-image      — pull the published image instead of building one
 #   make models                 — download the LLM that fits this Mac into oMLX, set it
@@ -267,7 +268,7 @@ endif
 # `gutenkg` on PATH. Override with e.g. `make GUTENKG=gutenkg build-corpus`.
 GUTENKG     ?= poetry run gutenkg
 
-.PHONY: bootstrap init spacy-model chunk-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all prune kill down-all runtime-guard publish-worker-image pull-worker-image models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
+.PHONY: bootstrap init spacy-model chunk-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all scan-image prune kill down-all runtime-guard publish-worker-image pull-worker-image models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
 
 # One-command install for a fresh clone. Uses the system python3, not Poetry,
 # because it has to run before Poetry or the venv exist. Flags map to variables
@@ -391,6 +392,18 @@ rebuild:
 
 rebuild-all:
 	@$(MAKE) --no-print-directory build-all BUILD_FLAGS=--no-cache
+
+# Known vulnerabilities that already have a fix, in the image to be published.
+# Run it before a publish on the local image, and after on the pushed one:
+#   make scan-image SCAN_IMAGE=registry://$(REGISTRY_IMAGE):latest
+# Dependabot does not read images. Needs Docker Scout.
+SCAN_IMAGE ?= local://$(IMAGE):latest
+SCAN_PLATFORMS ?= $(if $(filter registry://%,$(SCAN_IMAGE)),linux/amd64 linux/arm64,linux/$(subst x86_64,amd64,$(shell uname -m)))
+
+scan-image:
+	@for p in $(SCAN_PLATFORMS); do \
+	  docker scout cves --only-fixed --platform $$p $(SCAN_IMAGE) || exit 1; \
+	done
 
 # Hygiene: dangling images, stopped containers, and (Docker only) build cache
 # left behind by repeated build/rebuild runs. Runs under every runtime
@@ -548,7 +561,7 @@ build: check-pins setup
 publish-worker-image: check-pins setup
 	@$(resolve_spec) \
 	OLD=$$(python3 scripts/prune_hub_image.py digest $(REGISTRY_IMAGE):$$IMAGE_TAG); \
-	container build $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) \
+	container build --no-cache --pull $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) \
 	  $(foreach p,$(subst $(COMMA), ,$(PLATFORMS)),--platform $(p)) \
 	  -f docker/Dockerfile --build-arg BUNDLE=$$BUNDLE \
 	  -t $(REGISTRY_IMAGE):$$IMAGE_TAG . && \
@@ -667,6 +680,7 @@ build: check-pins
 	docker build $(BUILD_FLAGS) $(HF_SECRET) -f docker/Dockerfile \
 	  --build-arg BUNDLE=$$BUNDLE -t $(IMAGE):$$IMAGE_TAG .
 
+# --no-cache --pull: a cached layer keeps the old Debian and Python packages.
 # Multi-platform builds need a docker-container builder; the default `docker`
 # driver cannot push an image index. Created once, reused after. Needs
 # `docker login` once. Then delete the image the push replaced, which Docker
@@ -678,7 +692,7 @@ publish-worker-image: check-pins
 	@$(resolve_spec) \
 	OLD=$$(python3 scripts/prune_hub_image.py digest $(REGISTRY_IMAGE):$$IMAGE_TAG); \
 	docker buildx build --builder $(BUILDX_BUILDER) --platform $(PLATFORMS) \
-	  $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) -f docker/Dockerfile --build-arg BUNDLE=$$BUNDLE \
+	  --no-cache --pull $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) -f docker/Dockerfile --build-arg BUNDLE=$$BUNDLE \
 	  -t $(REGISTRY_IMAGE):$$IMAGE_TAG --push . && \
 	python3 scripts/prune_hub_image.py prune $(REGISTRY_IMAGE):$$IMAGE_TAG "$$OLD"
 

@@ -729,6 +729,7 @@ matches on node ids, so the edited book keeps its old vectors.
 ```bash
 make stale-books                              # gutenkg stale: names stale books, prints the next command
 make refresh-text GENRE="audel-electric"      # indices, full build-corpus, Swift packs, image, web catalog
+make scan-image                               # before a publish: fix what it lists
 make publish-worker-image                     # only if Docker Hub needs the new image
 ```
 

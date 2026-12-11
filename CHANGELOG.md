@@ -8,6 +8,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **`make scan-image`** lists the image's known vulnerabilities that have a
+  fix, with Docker Scout. It is now a step before and after every publish
+  (`docs/INSTALLATION.md`).
+
+### Changed
+
+- **`make publish-worker-image` builds without the cache**, so a cached layer cannot
+  keep old Debian or Python packages in a published image.
+
+### Security
+
+- **The worker image takes its Debian and Python security fixes.** The build
+  now upgrades the base image's packages, and gets torch's dependencies from
+  PyPI. The PyTorch index had supplied old copies of filelock and setuptools.
+
 ## [1.44.2] - 2026-12-10
 
 ### Changed

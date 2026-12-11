@@ -235,10 +235,36 @@ make build-corpus                        # if books were added; after text edits
 make publish-worker-image RUNTIME=docker
 ```
 
+**The security scan is part of every publish.** Dependabot reads the lock
+file, not the image, so it cannot see the Debian packages or anything `pip`
+resolves during the build.
+
+1. Build the image without the cache, and scan it:
+
+   ```bash
+   make rebuild
+   make scan-image
+   ```
+
+2. Fix every finding in the Dockerfile and repeat step 1. The scan lists only
+   vulnerabilities that have a fix. One is a known false alarm: `pip` lists an
+   old setuptools among its bundled packages, but does not include the
+   vulnerable module.
+3. Start the image and run a few searches.
+4. Publish with `make publish-worker-image RUNTIME=docker`. It also builds without the cache, because
+   a cached layer keeps the old packages.
+5. Scan what was pushed, on both platforms:
+
+   ```bash
+   make scan-image SCAN_IMAGE=registry://docker.io/egsuchanek/corpus-gutenberg:latest
+   ```
+
+   The publish resolves packages again, so it can differ from step 1. If
+   the scan finds something to fix, fix it and publish again.
+
 Docker Desktop already holds the Docker Hub login (browser sign-in), and a
 `docker-container` buildx builder named `gutenkg-multiarch` is created on
-first use. Its amd64 half is emulated, so the first build is slow; later
-builds reuse the builder's cache.
+first use. Its amd64 half is emulated, so the build is slow.
 
 The amd64 half needs Rosetta, not QEMU. Under QEMU, Python crashes while
 loading torch in the step that pre-downloads the embedding model, before any
@@ -344,6 +370,7 @@ make logs        # follow worker logs
 | `make kill` | force-remove the worker and chat containers under both Docker and Apple `container`, plus the image servers |
 | `make down-all` | `make kill`, then stop Apple's container services and quit Docker Desktop |
 | `make clean` | remove the Docker image |
+| `make scan-image` | list known vulnerabilities in the image that have a fix; part of every publish |
 | `make publish-worker-image` | build `linux/amd64` + `linux/arm64` and push to `REGISTRY_IMAGE` |
 | `make pull-worker-image` | pull the published image and tag it locally, instead of building |
 

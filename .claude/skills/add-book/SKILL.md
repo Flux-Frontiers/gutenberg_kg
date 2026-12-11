@@ -235,11 +235,14 @@ launches it, from the Docker runtime (pushes from `RUNTIME=apple` have failed
 on the keychain):
 
 ```bash
+make rebuild && make scan-image          # fix every finding before publishing
 make publish-worker-image RUNTIME=docker
 docker buildx imagetools inspect docker.io/egsuchanek/corpus-gutenberg:latest
+make scan-image SCAN_IMAGE=registry://docker.io/egsuchanek/corpus-gutenberg:latest
 ```
 
-The inspect must list both `linux/amd64` and `linux/arm64`. The full procedure
+The security scan is required: Dependabot does not read images. The inspect
+must list both `linux/amd64` and `linux/arm64`. The full procedure
 is in `docs/INSTALLATION.md`, "Publishing the worker image".
 
 ## Stage 6 -- Web forest catalog
