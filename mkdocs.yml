@@ -54,6 +54,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Installation: INSTALLATION.md
+      - Models: MODELS.md
       - Cheatsheet: CHEATSHEET.md
       - Apple container runtime: APPLE_CONTAINERS.md
   - Corpus:

@@ -138,6 +138,10 @@ def sandbox(monkeypatch, tmp_path):
     monkeypatch.setattr(setup_models, "find_hf", lambda: "/bin/false")
     monkeypatch.setattr(setup_models, "ram_gb", lambda: 24.0)
     monkeypatch.setattr(setup_models, "docker_vm_gb", lambda: None)
+    monkeypatch.setattr(setup_models, "image_model_cached", lambda repo: True)
+    for key in ("VLLM_MODEL", "MOOT_MODEL", "VLLM_ENDPOINT_URL", "WORKER_IMAGE_BACKEND"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.delenv("IMAGE_BACKEND", raising=False)
     monkeypatch.setattr(setup_models.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(setup_models.platform, "machine", lambda: "arm64")
     return env
@@ -228,7 +232,128 @@ def test_a_refused_model_leaves_env_alone(sandbox, monkeypatch, capsys):
     assert sandbox.read_text() == "VLLM_MODEL=old\n"
 
 
+@pytest.mark.parametrize(("args", "downloads"), [([], 1), (["--images", "openai"], 0)])
+def test_the_image_model_is_downloaded_for_local_images(sandbox, monkeypatch, args, downloads):
+    calls = []
+
+    class Done:
+        returncode = 0
+
+    monkeypatch.setattr(
+        setup_models.subprocess, "run", lambda cmd, **k: calls.append(cmd) or Done()
+    )
+    monkeypatch.setattr(setup_models, "OMLX", FakeOMLX)
+    monkeypatch.setattr(setup_models, "image_model_cached", lambda repo: False)
+    assert setup_models.main(args) == 0
+    # Into the Hugging Face cache, where mflux looks: no --local-dir.
+    want = ["/bin/false", "download", "mlx-community/flux2-klein-4b-4bit"]
+    assert calls == [want] * downloads
+
+
+class TestImageModelCached:
+    def _snapshot(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
+        part = tmp_path / "models--org--flux" / "snapshots" / "abc" / "transformer"
+        part.mkdir(parents=True)
+        index = {"weight_map": {"a": "0.safetensors", "b": "1.safetensors"}}
+        (part / "model.safetensors.index.json").write_text(json.dumps(index))
+        (part / "0.safetensors").touch()
+        return part
+
+    def test_complete(self, tmp_path, monkeypatch):
+        (self._snapshot(tmp_path, monkeypatch) / "1.safetensors").touch()
+        assert setup_models.image_model_cached("org/flux")
+
+    def test_a_half_finished_download_does_not_count(self, tmp_path, monkeypatch):
+        self._snapshot(tmp_path, monkeypatch)
+        assert not setup_models.image_model_cached("org/flux")
+
+    def test_absent(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
+        assert not setup_models.image_model_cached("org/flux")
+
+
+class CheckOMLX(FakeOMLX):
+    base = "http://127.0.0.1:8080"
+
+
+class TestCheck:
+    """`make check-models`, which `make up` runs before it starts anything."""
+
+    @pytest.fixture(autouse=True)
+    def _omlx(self, sandbox, monkeypatch):
+        monkeypatch.setattr(setup_models, "OMLX", CheckOMLX)
+        self.env = sandbox
+
+    def test_a_model_omlx_has_passes(self, capsys):
+        self.env.write_text("VLLM_MODEL=Qwen3-8B-MLX-4bit\n")
+        assert setup_models.main(["--check"]) == 0
+        assert "Models: ok" in capsys.readouterr().out
+
+    def test_a_deleted_model_stops_and_is_named(self, capsys):
+        # 2026-12-11: the model docker/.env named had been deleted from oMLX.
+        self.env.write_text("VLLM_MODEL=Jundot--Qwen3.6-35B-A3B-oQ4e-mtp\n")
+        assert setup_models.main(["--check"]) == 1
+        err = capsys.readouterr().err
+        assert "VLLM_MODEL=Jundot--Qwen3.6-35B-A3B-oQ4e-mtp" in err
+        assert "oMLX has: Qwen3-8B-MLX-4bit" in err and "make models" in err
+
+    def test_an_id_missing_its_prefix_stops_and_names_the_served_id(self, monkeypatch, capsys):
+        class Prefixed(CheckOMLX):
+            def models(self):
+                return ["Qwen--Qwen3-8B-MLX-4bit"]
+
+        monkeypatch.setattr(setup_models, "OMLX", Prefixed)
+        self.env.write_text("VLLM_MODEL=Qwen3-8B-MLX-4bit\n")
+        assert setup_models.main(["--check"]) == 1
+        assert "serves it as Qwen--Qwen3-8B-MLX-4bit" in capsys.readouterr().err
+
+    def test_a_configured_moot_model_must_exist(self, capsys):
+        self.env.write_text("VLLM_MODEL=Qwen3-8B-MLX-4bit\nMOOT_MODEL=gone\n")
+        assert setup_models.main(["--check"]) == 1
+        assert "MOOT_MODEL=gone" in capsys.readouterr().err
+
+    def test_no_env_file_checks_the_defaults_and_only_warns_about_moots(self, capsys):
+        self.env.unlink()
+        assert setup_models.main(["--check"]) == 0
+        assert f"WARNING: moots use {setup_models.MOOT_DEFAULT}" in capsys.readouterr().out
+
+    def test_omlx_off_is_only_a_warning(self, monkeypatch, capsys):
+        monkeypatch.setattr(CheckOMLX, "reachable", lambda self: False)
+        assert setup_models.main(["--check"]) == 0
+        assert "not answering" in capsys.readouterr().out
+
+    def test_another_endpoint_is_not_checked(self, capsys):
+        self.env.write_text(
+            "VLLM_MODEL=gone\nVLLM_ENDPOINT_URL=http://host.docker.internal:11434/v1\n"
+        )
+        assert setup_models.main(["--check"]) == 0
+        assert "not checked" in capsys.readouterr().out
+
+    def test_a_missing_image_model_is_only_a_warning(self, monkeypatch, capsys):
+        monkeypatch.setattr(setup_models, "image_model_cached", lambda repo: False)
+        self.env.write_text("VLLM_MODEL=Qwen3-8B-MLX-4bit\n")
+        assert setup_models.main(["--check"]) == 0
+        assert "download mlx-community/flux2-klein-4b-4bit" in capsys.readouterr().out
+
+
+def test_env_value(monkeypatch):
+    monkeypatch.delenv("K", raising=False)
+    assert setup_models.env_value('K="a"  # note\n', "K") == "a"
+    assert setup_models.env_value("K=\n", "K", "default") == "default"
+    monkeypatch.setenv("K", "shell")
+    assert setup_models.env_value("K=file\n", "K") == "shell"
+
+
 class TestModelDefaultDrift:
+    def test_a_model_missing_from_the_models_page_is_reported(self, monkeypatch, tmp_path, table):
+        doc = tmp_path / "MODELS.md"
+        doc.write_text(check_pins.MODELS_DOC.read_text().replace("en_core_web_sm", "x"))
+        monkeypatch.setattr(check_pins, "MODELS_DOC", doc)
+        assert check_pins.models_doc_problems(table) == [
+            "docs/MODELS.md: does not list en_core_web_sm"
+        ]
+
     def test_the_repo_agrees(self):
         assert check_pins.model_default_problems() == []
 

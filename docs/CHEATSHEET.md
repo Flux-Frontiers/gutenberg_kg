@@ -22,6 +22,7 @@ Local LLM on Apple Silicon (oMLX installed and running on port 8080):
 make models DRY_RUN=1      # show the tier for this Mac's memory; changes nothing
 make models                # download, test, write VLLM_MODEL / MOOT_MODEL / IMAGE_IDLE_UNLOAD_S
 make models TIER=medium    # small | medium | large | xl
+make check-models          # are the configured models on this Mac? (`make up` runs it)
 make down && make up       # restart the stack to use it
 ```
 
@@ -543,8 +544,8 @@ python scripts/rotate_omlx_key.py
 
 #### 3. FLUX.2-Klein model
 
-The image model downloads automatically from HuggingFace on first use
-(~4 GB, cached to `~/.cache/huggingface/hub/`):
+`make models` downloads the image model. Otherwise it downloads from HuggingFace on first use
+(4.6 GB, cached to `~/.cache/huggingface/hub/`):
 
 ```
 mlx-community/flux2-klein-4b-4bit
