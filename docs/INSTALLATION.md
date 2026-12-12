@@ -435,13 +435,6 @@ docker logs gutenberg-worker 2>&1 | rg "Invalid API key"      # Docker
 container logs gutenberg-worker 2>&1 | rg "Invalid API key"   # Apple
 ```
 
-To run without a key, quit oMLX, set `"allow_unauthenticated_inference": true`
-under `auth` in `~/.omlx/settings.json`, and relaunch it. oMLX then ignores the
-key on model requests and still asks for it on its admin pages. If oMLX listens
-on `0.0.0.0`, as `RUNTIME=apple` needs, anyone on your network can then use your
-models. `skip_api_key_verification` is not a substitute: oMLX refuses it unless
-it listens only on `127.0.0.1`. Checked by reading the oMLX 0.8.6rc1 source.
-
 #### Choosing a model
 
 [Models](MODELS.md) lists every model the project uses. The quickest way to set

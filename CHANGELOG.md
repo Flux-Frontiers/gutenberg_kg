@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   It now asks for `linux/arm64` only; Apple's `container image pull` fetches
   every platform by default. Docker already fetched one.
 - **`docs/INSTALLATION.md` explains a changed oMLX key:** update `docker/.env`
-  too, how to spot a mismatch, and how to run oMLX without a key.
+  too, and how to spot a mismatch.
 
 ## [1.45.0] - 2026-12-12
 
