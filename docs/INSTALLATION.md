@@ -424,6 +424,24 @@ sk-...`) to both `~/.omlx/settings.json` and `docker/.env`; quit oMLX first,
 since the app can write its settings back on exit. Restart the worker
 (`make down && make up`) after changing `docker/.env`.
 
+**Changing the key in the oMLX app changes only oMLX's copy.** Put the same key
+in `docker/.env` and restart the worker, or every answer fails with 401.
+Search keeps working, `make check-models` still says `ok` (it does not test the
+key), and the reply's `synthesis_error` suggests a memory problem. The worker's
+log has the real reason:
+
+```bash
+docker logs gutenberg-worker 2>&1 | rg "Invalid API key"      # Docker
+container logs gutenberg-worker 2>&1 | rg "Invalid API key"   # Apple
+```
+
+To run without a key, quit oMLX, set `"allow_unauthenticated_inference": true`
+under `auth` in `~/.omlx/settings.json`, and relaunch it. oMLX then ignores the
+key on model requests and still asks for it on its admin pages. If oMLX listens
+on `0.0.0.0`, as `RUNTIME=apple` needs, anyone on your network can then use your
+models. `skip_api_key_verification` is not a substitute: oMLX refuses it unless
+it listens only on `127.0.0.1`. Checked by reading the oMLX 0.8.6rc1 source.
+
 #### Choosing a model
 
 [Models](MODELS.md) lists every model the project uses. The quickest way to set
@@ -831,7 +849,7 @@ To keep the FLUX server running on a Mac, run `make image-server` once to build 
 |---|---|
 | `docker compose` not found | Install Docker Compose v2 (bundled with recent Docker Desktop / Engine). The legacy `docker-compose` v1 is not used. |
 | `make build` fails on `COPY bundles/gutenberg-all/` | Run `make build-corpus` first — the bundle must exist before the image build. |
-| Synthesis returns errors / empty | Confirm your LLM server is running and `VLLM_ENDPOINT_URL` / `OLLAMA_ENDPOINT` in `docker/.env` is reachable from the container. |
+| Synthesis returns errors / empty | Check the worker's log for `Invalid API key` first (see the 401 row below). Then confirm your LLM server is running and `VLLM_ENDPOINT_URL` / `OLLAMA_ENDPOINT` in `docker/.env` is reachable from the container. |
 | Worker can't reach host LLM | Use `host.docker.internal`, not `localhost`, in the endpoint URLs. The compose file adds the required `extra_hosts` entry. |
 | Slow first query in Docker | The embedding model is pre-downloaded at build time and runs offline (`HF_HUB_OFFLINE=1`); the first request still warms the model into memory. |
 | Image generation unavailable on Linux/Windows | FLUX.2-Klein / MLX image generation is Apple-Silicon-only. Use SDXL-Lightning (`make sdxl-server`) or OpenAI (`WORKER_IMAGE_BACKEND=openai`). |
