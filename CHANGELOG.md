@@ -21,7 +21,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`docs/MODELS.md`** lists every model the project uses: text, moot, image,
   embedding and spaCy. `scripts/check_pins.py` fails when a default is missing
   from it.
-
 - **Five deciduous species have leaves and bark:** ginkgo, European larch,
   common fig, European beech and copper beech (`leafshapes.LEAF_SHAPES`,
   `assets/bark/`). Their habits come from kgmodule-utils 0.36.0, now the
@@ -36,6 +35,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   and German literature a beech (both were blackthorn), and Spanish
   literature a fig (was London plane).
   The four replaced species keep their leaves and bark.
+- **kg-rag 0.25.0 and kgmodule-utils 0.36.0** are the new floors, in
+  `pyproject.toml`, the lock and the worker image.
 - **`make models` also downloads the FLUX image model** (4.6 GB) unless it is
   cached or `IMAGES=openai` is given.
 - **`make publish-worker-image` builds without the cache**, so a cached layer cannot

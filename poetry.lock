@@ -6781,4 +6781,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "db2a0aa57b1373d180cfa37b66acaf6af15f1e7dc7e2bd210e4ca8fe8de98db8"
+content-hash = "2753fd2cd7178ba9fdc773f9dc124cf2f202c4d0552f2199bb4c2255ab8bf06f"
