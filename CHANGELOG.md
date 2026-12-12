@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`make pull-worker-image RUNTIME=apple` downloads half as much,** about 3 GB.
+  It now asks for `linux/arm64` only; Apple's `container image pull` fetches
+  every platform by default. Docker already fetched one.
+
 ## [1.45.0] - 2026-12-12
 
 ### Added
