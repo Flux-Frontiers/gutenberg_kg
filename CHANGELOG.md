@@ -29,10 +29,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- **Six genres grow a deciduous tree** (`treegeom.GENRE_SPECIES`):
-  science fiction a ginkgo (was silver fir), natural history a larch (was
-  Douglas fir), ancient-classical and sacred texts a fig (was stone pine),
-  horror a copper beech and German literature a beech (both were blackthorn).
+- **Seven genres change trees** (`treegeom.GENRE_SPECIES`), so every
+  genre's tree is deciduous: science fiction a ginkgo (was silver fir),
+  natural history a larch (was Douglas fir), ancient-classical a fig and
+  sacred texts a London plane (both were stone pine), horror a copper beech
+  and German literature a beech (both were blackthorn), and Spanish
+  literature a fig (was London plane).
   The four replaced species keep their leaves and bark.
 - **`make models` also downloads the FLUX image model** (4.6 GB) unless it is
   cached or `IMAGES=openai` is given.

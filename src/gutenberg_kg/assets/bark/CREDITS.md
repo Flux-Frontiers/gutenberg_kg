@@ -18,7 +18,7 @@ uses (`knowledge_press/web/public/textures/bark/`).
 | `poplar_color.jpg` | Bark 007 (https://ambientcg.com/view?id=Bark007) |
 | `maple_color.jpg` | Bark 011 (https://ambientcg.com/view?id=Bark011) |
 | `ginkgo_color.jpg` | Bark 004, the same file as `pine_color.jpg` |
-| `beech_color.jpg`, `copperbeech_color.jpg` | Bark 005 (https://ambientcg.com/view?id=Bark005), downscaled to 512 x 256 |
+| `beech_color.jpg`, `copperbeech_color.jpg` | Bark 005 (https://ambientcg.com/view?id=Bark005), downscaled to 512 x 256 and lightened to the pale gray of beech bark |
 
 `douglas_color.jpg` (the Douglas fir) is Poly Haven's **pine_bark**
 (https://polyhaven.com/a/pine_bark), CC0 1.0, by Dimitrios Savva: the 1K
