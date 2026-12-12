@@ -24,8 +24,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Five deciduous species have leaves and bark:** ginkgo, European larch,
   common fig, European beech and copper beech (`leafshapes.LEAF_SHAPES`,
-  `assets/bark/`). Their habits come from kgmodule-utils, which must be the
-  release that adds them.
+  `assets/bark/`). Their habits come from kgmodule-utils 0.36.0, now the
+  floor.
 
 ### Changed
 
