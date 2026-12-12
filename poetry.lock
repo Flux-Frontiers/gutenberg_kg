@@ -2016,14 +2016,14 @@ viz3d = ["PyQt5 (>=5.15.0)", "markdown (>=3.6)", "param (>=2.0.0)", "pyvista (>=
 
 [[package]]
 name = "kgmodule-utils"
-version = "0.35.0"
+version = "0.36.0"
 description = "Shared types, graph store, semantic index, and pipeline base for the KGModule SDK"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "kgmodule_utils-0.35.0-py3-none-any.whl", hash = "sha256:d495a6d595a58f5fbad36150e7a32009fb063529adb633b4cedbe2a74b760ebd"},
-    {file = "kgmodule_utils-0.35.0.tar.gz", hash = "sha256:d0a73c6963be478e4c2dabaa21afe8c74bd10eae77616cb49e08f1174f75bb50"},
+    {file = "kgmodule_utils-0.36.0-py3-none-any.whl", hash = "sha256:a1bb4e9db171217182da9ad6e47f7ff0966de1870b9eadcc047dece1818738c1"},
+    {file = "kgmodule_utils-0.36.0.tar.gz", hash = "sha256:4276e33ed6e9275bbe37f8c1e0373403d96f963cda3d09be190a582acad5a397"},
 ]
 
 [package.dependencies]
@@ -6781,4 +6781,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "497ce76621ef808e3f417f4d5f0c2177fa1e936ce21a2c137dcf1de28599dd0a"
+content-hash = "db2a0aa57b1373d180cfa37b66acaf6af15f1e7dc7e2bd210e4ca8fe8de98db8"

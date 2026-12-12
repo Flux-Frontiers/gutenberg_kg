@@ -22,8 +22,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   embedding and spaCy. `scripts/check_pins.py` fails when a default is missing
   from it.
 
+- **Five deciduous species have leaves and bark:** ginkgo, European larch,
+  common fig, European beech and copper beech (`leafshapes.LEAF_SHAPES`,
+  `assets/bark/`). Their habits come from kgmodule-utils 0.36.0, now the
+  floor.
+
 ### Changed
 
+- **Seven genres change trees** (`treegeom.GENRE_SPECIES`), so every
+  genre's tree is deciduous: science fiction a ginkgo (was silver fir),
+  natural history a larch (was Douglas fir), ancient-classical a fig and
+  sacred texts a London plane (both were stone pine), horror a copper beech
+  and German literature a beech (both were blackthorn), and Spanish
+  literature a fig (was London plane).
+  The four replaced species keep their leaves and bark.
 - **`make models` also downloads the FLUX image model** (4.6 GB) unless it is
   cached or `IMAGES=openai` is given.
 - **`make publish-worker-image` builds without the cache**, so a cached layer cannot
