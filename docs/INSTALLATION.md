@@ -235,10 +235,36 @@ make build-corpus                        # if books were added; after text edits
 make publish-worker-image RUNTIME=docker
 ```
 
+**The security scan is part of every publish.** Dependabot reads the lock
+file, not the image, so it cannot see the Debian packages or anything `pip`
+resolves during the build.
+
+1. Build the image without the cache, and scan it:
+
+   ```bash
+   make rebuild
+   make scan-image
+   ```
+
+2. Fix every finding in the Dockerfile and repeat step 1. The scan lists only
+   vulnerabilities that have a fix. One is a known false alarm: `pip` lists an
+   old setuptools among its bundled packages, but does not include the
+   vulnerable module.
+3. Start the image and run a few searches.
+4. Publish with `make publish-worker-image RUNTIME=docker`. It also builds without the cache, because
+   a cached layer keeps the old packages.
+5. Scan what was pushed, on both platforms:
+
+   ```bash
+   make scan-image SCAN_IMAGE=registry://docker.io/egsuchanek/corpus-gutenberg:latest
+   ```
+
+   The publish resolves packages again, so it can differ from step 1. If
+   the scan finds something to fix, fix it and publish again.
+
 Docker Desktop already holds the Docker Hub login (browser sign-in), and a
 `docker-container` buildx builder named `gutenkg-multiarch` is created on
-first use. Its amd64 half is emulated, so the first build is slow; later
-builds reuse the builder's cache.
+first use. Its amd64 half is emulated, so the build is slow.
 
 The amd64 half needs Rosetta, not QEMU. Under QEMU, Python crashes while
 loading torch in the step that pre-downloads the embedding model, before any
@@ -344,6 +370,7 @@ make logs        # follow worker logs
 | `make kill` | force-remove the worker and chat containers under both Docker and Apple `container`, plus the image servers |
 | `make down-all` | `make kill`, then stop Apple's container services and quit Docker Desktop |
 | `make clean` | remove the Docker image |
+| `make scan-image` | list known vulnerabilities in the image that have a fix; part of every publish |
 | `make publish-worker-image` | build `linux/amd64` + `linux/arm64` and push to `REGISTRY_IMAGE` |
 | `make pull-worker-image` | pull the published image and tag it locally, instead of building |
 
@@ -394,7 +421,8 @@ since the app can write its settings back on exit. Restart the worker
 
 #### Choosing a model
 
-The quickest way to set this up is `make models`. It picks the model that fits
+[Models](MODELS.md) lists every model the project uses. The quickest way to set
+this up is `make models`. It picks the model that fits
 this Mac's memory, downloads it into oMLX and sets it as the worker's default.
 It works with oMLX only, on Apple Silicon. Install oMLX, start it on port 8080 (see
 above), and set `VLLM_API_KEY` in `docker/.env` to its key before you run it.
@@ -416,7 +444,8 @@ and has oMLX rescan its models; a model oMLX already serves is not downloaded ag
 one short request, so a model oMLX refuses to load fails here with oMLX's own
 message and `docker/.env` is left as it was. Next it writes `VLLM_MODEL`,
 `MOOT_MODEL` and `IMAGE_IDLE_UNLOAD_S` to `docker/.env`, after backing the file
-up. Last, it pulls the worker image. It reports Docker's memory and oMLX's memory guard but
+up, and downloads the FLUX image model (4.6 GB) unless it is cached or you passed
+`IMAGES=openai`. Last, it pulls the worker image. It reports Docker's memory and oMLX's memory guard but
 does not change them. The tiers are in `scripts/model_tiers.json`:
 
 | Tier | Memory | Model | Size | Basis |
@@ -445,7 +474,7 @@ run each, plus four answers rewritten and rendered through FLUX.2 klein.
 Answer times include retrieval. Treat them as a ranking, not a benchmark.
 
 Size the model to memory. The weights must fit beside the FLUX image server
-(9 GB of weights, but 12-15 GB in memory once it has rendered), the worker
+(4.6 GB of weights, but 12-15 GB in memory once it has rendered), the worker
 container's VM and macOS:
 
 - **24 GB or less:** `Qwen3-8B-MLX-4bit`, the default. Measured on 24 GB; 16 GB is an estimate from its size.

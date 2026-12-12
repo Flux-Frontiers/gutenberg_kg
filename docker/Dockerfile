@@ -33,7 +33,9 @@ WORKDIR /app
 # System libs needed by the sentence-transformers / pyarrow wheels.
 # libgomp1: OpenMP runtime for torch. libglib2.0-0: pulled in by the pyarrow
 # side of the doc-kg stack.
+# upgrade: Debian security fixes land before python:3.12-slim is rebuilt.
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends \
         libgomp1 \
         libglib2.0-0 \
@@ -54,7 +56,12 @@ RUN apt-get update && \
 # first means the resolver below finds the requirement already satisfied and
 # leaves the CPU build in place. Keep this layer above the KG install so a pin
 # bump doesn't re-download torch.
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch
+#
+# --no-deps because the PyTorch index serves old copies of torch's dependencies
+# (setuptools, filelock) with known vulnerabilities. The KG install below pulls
+# them from PyPI instead.
+RUN pip install --no-cache-dir --upgrade pip
+RUN pip install --no-cache-dir --no-deps --index-url https://download.pytorch.org/whl/cpu torch
 
 # fastapi + uvicorn[standard]: the worker's HTTP server (serve/worker_api.py).
 #         Pinned to the versions runpod 1.12.0 used to bring in, which the
@@ -99,8 +106,8 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 # here and the pre-install layer fetches that package twice per cold build.
 # KGMODULE_UTILS_VERSION sat at 0.10.0 against a >=0.12.1 floor for exactly that
 # reason. Keep every ARG == the lock.
-ARG KG_RAG_VERSION=0.24.0
-ARG KGMODULE_UTILS_VERSION=0.35.0
+ARG KG_RAG_VERSION=0.25.0
+ARG KGMODULE_UTILS_VERSION=0.36.0
 ARG DOC_KG_VERSION=0.31.0
 ARG DIARY_KG_VERSION=0.103.0
 RUN pip install --no-cache-dir \

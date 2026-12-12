@@ -1976,15 +1976,15 @@ referencing = ">=0.31.0"
 
 [[package]]
 name = "kg-rag"
-version = "0.24.0"
+version = "0.25.0"
 description = "Orchestration layer for the KGRAG(tm) components."
 optional = true
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 markers = "extra == \"kgdeps\""
 files = [
-    {file = "kg_rag-0.24.0-py3-none-any.whl", hash = "sha256:648b87db235bd97d6916e69bcd12e65e6c72a7d264d0a48438ece3a7aa97fbfb"},
-    {file = "kg_rag-0.24.0.tar.gz", hash = "sha256:2530314e8ca2411885f1637a00ac2a26b6ad2409a03e45f479033890816619f7"},
+    {file = "kg_rag-0.25.0-py3-none-any.whl", hash = "sha256:96ac7c1d2191d2f09f65dc6948d9a7dfb3f6a6911d460bb3a1967693d4f17628"},
+    {file = "kg_rag-0.25.0.tar.gz", hash = "sha256:6edb8cbd8a6b35547b34a619279dd65b4741852aaccc35e5dba8bb75869b286b"},
 ]
 
 [package.dependencies]
@@ -1997,18 +1997,18 @@ torch = ">=2.5.1"
 
 [package.extras]
 agent = ["agent-kg (>=0.17.0)"]
-all = ["PyQt5 (>=5.15.0)", "agent-kg (>=0.17.0)", "anthropic (>=2.0.0)", "connectome-kg (>=0.11.0)", "diary-kg (>=0.103.0)", "doc-kg (>=0.31.0)", "firecrawl-anydoc (>=0.1.9)", "ftree-kg (>=0.21.0)", "genealogy-kg (>=0.7.0)", "httpx (>=0.27.0)", "imagewright (>=0.2.0)", "markdown (>=3.6)", "memory-kg (>=0.14.0)", "openai (>=1.30.0)", "pandas (>=2.0.0)", "param (>=2.0.0)", "pillow (>=13.0.0)", "plotly (>=5.14.0)", "pycode-kg (>=0.30.0)", "pymupdf (>=2.0)", "pyvis (>=0.3.2)", "pyvista (>=0.44.0)", "pyvistaqt (>=0.11.0)", "streamlit (>=1.35.0)", "swift-kg (>=0.5.1)", "trame-vtk (>=2.0.0)", "tscode-kg (>=0.8.2)", "vault-kg (>=0.6.1)"]
+all = ["PyQt5 (>=5.15.0)", "agent-kg (>=0.17.0)", "anthropic (>=2.0.0)", "connectome-kg (>=0.11.0)", "diary-kg (>=0.103.0)", "doc-kg (>=0.31.0)", "firecrawl-anydoc (>=0.1.9)", "ftree-kg (>=0.21.0)", "genealogy-kg (>=0.9.0)", "httpx (>=0.27.0)", "imagewright (>=0.2.0)", "markdown (>=3.6)", "memory-kg (>=0.14.0)", "openai (>=1.30.0)", "pandas (>=2.0.0)", "param (>=2.0.0)", "pillow (>=13.0.0)", "plotly (>=5.14.0)", "pycode-kg (>=0.31.0)", "pymupdf (>=2.0)", "pyvis (>=0.3.2)", "pyvista (>=0.44.0)", "pyvistaqt (>=0.11.0)", "streamlit (>=1.35.0)", "swift-kg (>=0.6.0)", "trame-vtk (>=2.0.0)", "tscode-kg (>=0.9.0)", "vault-kg (>=0.6.1)"]
 connectome = ["connectome-kg (>=0.11.0)"]
 diary = ["diary-kg (>=0.103.0)"]
 filetree = ["ftree-kg (>=0.21.0)"]
-genealogy = ["genealogy-kg (>=0.7.0)"]
+genealogy = ["genealogy-kg (>=0.9.0)"]
 imagine = ["imagewright (>=0.2.0)", "kgmodule-utils[synthesis] (>=0.35.0)"]
 imagine-local = ["imagewright (>=0.2.0)", "mflux (>=0.24.0)"]
 ingest = ["kgmodule-utils[ingest] (>=0.35.0)"]
-kg = ["doc-kg (>=0.31.0)", "memory-kg (>=0.14.0)", "pycode-kg (>=0.30.0)"]
+kg = ["doc-kg (>=0.31.0)", "memory-kg (>=0.14.0)", "pycode-kg (>=0.31.0)"]
 qt = ["PyQt5 (>=5.15.0)"]
-swift = ["swift-kg (>=0.5.1)"]
-typescript = ["tscode-kg (>=0.8.2)"]
+swift = ["swift-kg (>=0.6.0)"]
+typescript = ["tscode-kg (>=0.9.0)"]
 vault = ["vault-kg (>=0.6.1)"]
 viz = ["pandas (>=2.0.0)", "plotly (>=5.14.0)", "pyvis (>=0.3.2)", "streamlit (>=1.35.0)"]
 viz2d = ["PyQt5 (>=5.15.0)"]
@@ -2016,14 +2016,14 @@ viz3d = ["PyQt5 (>=5.15.0)", "markdown (>=3.6)", "param (>=2.0.0)", "pyvista (>=
 
 [[package]]
 name = "kgmodule-utils"
-version = "0.35.0"
+version = "0.36.0"
 description = "Shared types, graph store, semantic index, and pipeline base for the KGModule SDK"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "kgmodule_utils-0.35.0-py3-none-any.whl", hash = "sha256:d495a6d595a58f5fbad36150e7a32009fb063529adb633b4cedbe2a74b760ebd"},
-    {file = "kgmodule_utils-0.35.0.tar.gz", hash = "sha256:d0a73c6963be478e4c2dabaa21afe8c74bd10eae77616cb49e08f1174f75bb50"},
+    {file = "kgmodule_utils-0.36.0-py3-none-any.whl", hash = "sha256:a1bb4e9db171217182da9ad6e47f7ff0966de1870b9eadcc047dece1818738c1"},
+    {file = "kgmodule_utils-0.36.0.tar.gz", hash = "sha256:4276e33ed6e9275bbe37f8c1e0373403d96f963cda3d09be190a582acad5a397"},
 ]
 
 [package.dependencies]
@@ -6781,4 +6781,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "497ce76621ef808e3f417f4d5f0c2177fa1e936ce21a2c137dcf1de28599dd0a"
+content-hash = "2753fd2cd7178ba9fdc773f9dc124cf2f202c4d0552f2199bb4c2255ab8bf06f"

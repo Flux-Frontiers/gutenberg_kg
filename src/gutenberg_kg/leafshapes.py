@@ -2,8 +2,9 @@
 Species leaf outlines for the hero tree.
 
 Each species grows a leaf of its own outline rather than one flattened
-ellipsoid: a lobed oak leaf, palmate plane and maple leaves, fir, pine and
-Douglas fir needle sprays, and ovate leaves of different widths for the rest.  The outlines are the Knowledge
+ellipsoid: a lobed oak leaf, palmate plane, maple and fig leaves, a ginkgo
+fan, a wavy beech leaf, fir, pine, Douglas fir and larch needle sprays, and
+ovate leaves of different widths for the rest.  The outlines are the Knowledge
 Press web forest's (``web/src/game/species.ts`` in knowledge_press), in true
 proportions: a leaf runs from its stalk at ``y = -1`` to its tip at ``y = 1``,
 ``x`` across it.
@@ -123,6 +124,43 @@ def _douglas_spray() -> tuple:
     return tuple(out)
 
 
+# Ginkgo: a fan. No center notch: every outline starts at the tip.
+_GINKGO_HALF = (
+    (0.14, 0.93), (0.2, 0.99), (0.36, 0.9), (0.44, 0.94), (0.6, 0.8), (0.7, 0.8),
+    (0.8, 0.6), (0.84, 0.5), (0.5, -0.02), (0.22, -0.48), (0.05, -0.8),
+)  # fmt: skip
+
+
+def _larch_rosette() -> tuple:
+    """Half a larch spur rosette: nine needles from one point, the middle one the tip."""
+    out: list[tuple[float, float]] = []
+    base = -0.5
+    lengths = (1.15, 1.05, 0.95, 0.85)
+
+    def pt(deg: float, r: float) -> tuple[float, float]:
+        return (r * np.sin(deg * np.pi / 180), base + r * np.cos(deg * np.pi / 180))
+
+    for k in range(4):
+        out += [pt(10 + 20 * k, 0.22), pt(20 + 20 * k, lengths[k])]
+    out += [(0.06, -0.52), (0.04, -1.0)]
+    return tuple(out)
+
+
+# Common fig: five lobes with deep, round sinuses.
+_FIG_HALF = (
+    (0.11, 0.9), (0.17, 0.7), (0.14, 0.46), (0.08, 0.26), (0.3, 0.42), (0.5, 0.62),
+    (0.62, 0.58), (0.6, 0.38), (0.44, 0.14), (0.22, 0.02), (0.46, 0), (0.7, -0.02),
+    (0.74, -0.16), (0.52, -0.3), (0.26, -0.34), (0.1, -0.3), (0.04, -0.36), (0.03, -0.75),
+)  # fmt: skip
+
+# European beech, and its copper form: ovate with a wavy edge.
+_BEECH_HALF = (
+    (0.1, 0.86), (0.2, 0.7), (0.25, 0.7), (0.31, 0.5), (0.36, 0.48), (0.4, 0.26),
+    (0.44, 0.22), (0.44, 0), (0.46, -0.06), (0.4, -0.26), (0.4, -0.33), (0.28, -0.52),
+    (0.14, -0.68), (0.03, -0.78),
+)  # fmt: skip
+
+
 #: Species -> leaf outline; every key of :data:`kg_utils.viz3d.SPECIES`.
 LEAF_SHAPES: dict[str, LeafShape] = {
     "oak": LeafShape(half=_OAK_HALF),
@@ -136,6 +174,11 @@ LEAF_SHAPES: dict[str, LeafShape] = {
     "poplar": LeafShape(width=0.62),
     "maple": LeafShape(half=_MAPLE_HALF),
     "douglas": LeafShape(half=_douglas_spray()),
+    "ginkgo": LeafShape(half=_GINKGO_HALF),
+    "larch": LeafShape(half=_larch_rosette()),
+    "fig": LeafShape(half=_FIG_HALF),
+    "beech": LeafShape(half=_BEECH_HALF),
+    "copperbeech": LeafShape(half=_BEECH_HALF),
 }
 
 

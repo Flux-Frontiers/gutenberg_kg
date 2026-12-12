@@ -44,8 +44,9 @@ def test_every_species_in_the_table_exists():
     assert set(GENRE_SPECIES.values()) <= set(SPECIES)
     assert DEFAULT_SPECIES in SPECIES
     assert species_for("no-such-genre") == DEFAULT_SPECIES
-    # All eleven species grow somewhere in the corpus.
-    assert set(GENRE_SPECIES.values()) == set(SPECIES)
+    # Twelve of the sixteen grow in the corpus; fir, pine, Douglas fir and
+    # blackthorn stay in the table for other callers.
+    assert len(set(GENRE_SPECIES.values())) == 12
 
 
 def test_tropism_table_follows_the_species():

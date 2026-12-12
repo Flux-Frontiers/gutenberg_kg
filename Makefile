@@ -66,12 +66,16 @@
 #   make up    RUNTIME=apple    — everything: worker + chat UI + image server
 #   make down  RUNTIME=apple    — stop and delete both containers + image servers
 #   make down-all               — kill containers under both runtimes, stop both runtimes
+#   make scan-image             — list fixable vulnerabilities (before and after a publish)
 #   make publish-worker-image   — build linux/amd64 + linux/arm64 and push to $(REGISTRY_IMAGE)
 #   make pull-worker-image      — pull the published image instead of building one
 #   make models                 — download the LLM that fits this Mac into oMLX, set it
-#                         as the worker's default, pull the worker image
+#                         as the worker's default, download the FLUX image
+#                         model, pull the worker image
 #                         (TIER=small|medium|large|xl, MODEL=<hf repo>,
 #                         IMAGES=openai, DRY_RUN=1; tiers: scripts/model_tiers.json)
+#   make check-models           - are the models docker/.env names on this Mac? `up`,
+#                         `run` and `chat` check first (SKIP_MODEL_CHECK=1 skips)
 # run/chat/up refuse to start while the other runtime is up (see runtime-guard).
 #   make logs  RUNTIME=apple    — follow worker logs (`container logs -f`)
 #   make clean RUNTIME=apple    — remove the image (`container image rm`)
@@ -267,7 +271,7 @@ endif
 # `gutenkg` on PATH. Override with e.g. `make GUTENKG=gutenkg build-corpus`.
 GUTENKG     ?= poetry run gutenkg
 
-.PHONY: bootstrap init spacy-model chunk-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all prune kill down-all runtime-guard publish-worker-image pull-worker-image models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
+.PHONY: bootstrap init spacy-model chunk-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all scan-image prune kill down-all runtime-guard publish-worker-image pull-worker-image models check-models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
 
 # One-command install for a fresh clone. Uses the system python3, not Poetry,
 # because it has to run before Poetry or the venv exist. Flags map to variables
@@ -391,6 +395,18 @@ rebuild:
 
 rebuild-all:
 	@$(MAKE) --no-print-directory build-all BUILD_FLAGS=--no-cache
+
+# Known vulnerabilities that already have a fix, in the image to be published.
+# Run it before a publish on the local image, and after on the pushed one:
+#   make scan-image SCAN_IMAGE=registry://$(REGISTRY_IMAGE):latest
+# Dependabot does not read images. Needs Docker Scout.
+SCAN_IMAGE ?= local://$(IMAGE):latest
+SCAN_PLATFORMS ?= $(if $(filter registry://%,$(SCAN_IMAGE)),linux/amd64 linux/arm64,linux/$(subst x86_64,amd64,$(shell uname -m)))
+
+scan-image:
+	@for p in $(SCAN_PLATFORMS); do \
+	  docker scout cves --only-fixed --platform $$p $(SCAN_IMAGE) || exit 1; \
+	done
 
 # Hygiene: dangling images, stopped containers, and (Docker only) build cache
 # left behind by repeated build/rebuild runs. Runs under every runtime
@@ -548,7 +564,7 @@ build: check-pins setup
 publish-worker-image: check-pins setup
 	@$(resolve_spec) \
 	OLD=$$(python3 scripts/prune_hub_image.py digest $(REGISTRY_IMAGE):$$IMAGE_TAG); \
-	container build $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) \
+	container build --no-cache --pull $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) \
 	  $(foreach p,$(subst $(COMMA), ,$(PLATFORMS)),--platform $(p)) \
 	  -f docker/Dockerfile --build-arg BUNDLE=$$BUNDLE \
 	  -t $(REGISTRY_IMAGE):$$IMAGE_TAG . && \
@@ -568,7 +584,7 @@ pull-worker-image: setup
 
 # Idempotent like `compose up`: a running worker is left alone (it takes a
 # while to load the index), a stopped or stale one is replaced.
-run: runtime-guard setup
+run: runtime-guard check-models setup
 	@if container list --quiet 2>/dev/null | grep -qx "$(WORKER_NAME)"; then \
 		echo "Worker already running at $(WORKER)"; exit 0; \
 	fi; \
@@ -667,6 +683,7 @@ build: check-pins
 	docker build $(BUILD_FLAGS) $(HF_SECRET) -f docker/Dockerfile \
 	  --build-arg BUNDLE=$$BUNDLE -t $(IMAGE):$$IMAGE_TAG .
 
+# --no-cache --pull: a cached layer keeps the old Debian and Python packages.
 # Multi-platform builds need a docker-container builder; the default `docker`
 # driver cannot push an image index. Created once, reused after. Needs
 # `docker login` once. Then delete the image the push replaced, which Docker
@@ -678,7 +695,7 @@ publish-worker-image: check-pins
 	@$(resolve_spec) \
 	OLD=$$(python3 scripts/prune_hub_image.py digest $(REGISTRY_IMAGE):$$IMAGE_TAG); \
 	docker buildx build --builder $(BUILDX_BUILDER) --platform $(PLATFORMS) \
-	  $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) -f docker/Dockerfile --build-arg BUNDLE=$$BUNDLE \
+	  --no-cache --pull $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) -f docker/Dockerfile --build-arg BUNDLE=$$BUNDLE \
 	  -t $(REGISTRY_IMAGE):$$IMAGE_TAG --push . && \
 	python3 scripts/prune_hub_image.py prune $(REGISTRY_IMAGE):$$IMAGE_TAG "$$OLD"
 
@@ -688,16 +705,16 @@ pull-worker-image:
 	docker tag $(REGISTRY_IMAGE):$$IMAGE_TAG $(IMAGE):$$IMAGE_TAG && \
 	echo "Pulled $(REGISTRY_IMAGE):$$IMAGE_TAG as $(IMAGE):$$IMAGE_TAG"
 
-run: runtime-guard
+run: runtime-guard check-models
 	$(COMPOSE) up -d worker
 	@echo "Worker running at $(WORKER)"
 
-chat: runtime-guard
+chat: runtime-guard check-models
 	$(COMPOSE) --profile chat up -d
 	@echo "Worker:  $(WORKER)"
 	@echo "Chat UI: http://localhost:8501"
 
-start up: runtime-guard
+start up: runtime-guard check-models
 	@echo "Starting worker + chat (Docker), image backend: $(IMAGE_BACKEND) ($(IMG_ENDPOINT)) ..."
 	GUTENKG_IMAGE_ENDPOINT=$(IMG_ENDPOINT) IMAGE_ENDPOINT=$(IMG_ENDPOINT) $(COMPOSE) --profile chat up -d
 	@echo "Starting $(IMAGE_BACKEND) image server ..."
@@ -813,14 +830,25 @@ image-agent-install:
 	@launchctl bootstrap gui/$$(id -u) $(IMAGE_AGENT_PLIST)
 	@echo "Installed $(IMAGE_AGENT_PLIST); FLUX image server on $(IMAGE_SERVER), log $(IMAGE_AGENT_LOG)"
 
-# Set up the local LLM for this Mac's memory: download it into oMLX, write
-# VLLM_MODEL, MOOT_MODEL and IMAGE_IDLE_UNLOAD_S to docker/.env, test it, then
-# pull the worker image for the current RUNTIME. See scripts/setup_models.py
-# and docs/INSTALLATION.md ("Small Macs").
+# Set up the models for this Mac's memory: download the LLM into oMLX, write
+# VLLM_MODEL, MOOT_MODEL and IMAGE_IDLE_UNLOAD_S to docker/.env, test it,
+# download the FLUX image model, then pull the worker image for the current
+# RUNTIME. See scripts/setup_models.py and docs/INSTALLATION.md ("Small Macs").
 models:
 	@python3 scripts/setup_models.py $(if $(TIER),--tier $(TIER)) $(if $(MODEL),--model $(MODEL)) \
 		$(if $(IMAGES),--images $(IMAGES)) $(if $(DRY_RUN),--dry-run)
 	@$(if $(DRY_RUN),echo "Dry run: worker image not pulled.",$(MAKE) --no-print-directory pull-worker-image)
+
+# Are the models docker/.env names on this Mac? Runs before the worker starts
+# (on Apple's runtime `up` and `chat` reach it through `run`), so a model that
+# was deleted or renamed stops `make up` here instead of failing on first use.
+# SKIP_MODEL_CHECK=1 skips it. Every model is listed in docs/MODELS.md.
+check-models:
+	@if [ "$(SKIP_MODEL_CHECK)" = "1" ] || ! command -v python3 >/dev/null 2>&1; then \
+		echo "Models: check skipped."; \
+	else \
+		python3 scripts/setup_models.py --check; \
+	fi
 
 image-agent-uninstall:
 	-@launchctl bootout gui/$$(id -u)/$(IMAGE_AGENT) 2>/dev/null || true
