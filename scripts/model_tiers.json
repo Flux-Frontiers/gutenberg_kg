@@ -1,6 +1,7 @@
 {
   "_comment": "The one tier table for local models on Apple Silicon. scripts/setup_models.py reads it (`make models`); scripts/check_pins.py fails when a repo-wide default disagrees with `default_tier`. Sizes are as oMLX counts them. See docs/INSTALLATION.md, 'Small Macs (16-24 GB)'.",
   "default_tier": "small",
+  "image_model": {"repo": "mlx-community/flux2-klein-4b-4bit", "gb": 4.6},
   "tiers": {
     "small": {
       "max_ram_gb": 16,

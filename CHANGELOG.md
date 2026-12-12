@@ -13,9 +13,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`make scan-image`** lists the image's known vulnerabilities that have a
   fix, with Docker Scout. It is now a step before and after every publish
   (`docs/INSTALLATION.md`).
+- **`make check-models`** reports whether the models `docker/.env` names are on
+  this Mac. `make up`, `make run` and `make chat` run it first and stop when
+  oMLX is running without a configured model. Before, the worker started
+  normally and then failed on the first answer or picture.
+  `SKIP_MODEL_CHECK=1` skips it.
+- **`docs/MODELS.md`** lists every model the project uses: text, moot, image,
+  embedding and spaCy. `scripts/check_pins.py` fails when a default is missing
+  from it.
 
 ### Changed
 
+- **`make models` also downloads the FLUX image model** (4.6 GB) unless it is
+  cached or `IMAGES=openai` is given.
 - **`make publish-worker-image` builds without the cache**, so a cached layer cannot
   keep old Debian or Python packages in a published image.
 

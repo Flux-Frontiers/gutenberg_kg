@@ -89,6 +89,11 @@ MAKEFILE = ROOT / "Makefile"
 ENV_EXAMPLE = ROOT / "docker" / ".env.example"
 IMAGE_GEN = ROOT / "src" / "gutenberg_kg" / "image_gen.py"
 INSTALL_DOC = ROOT / "docs" / "INSTALLATION.md"
+# The page that lists every model, and the code its defaults come from.
+MODELS_DOC = ROOT / "docs" / "MODELS.md"
+MODEL_SETUP = ROOT / "src" / "gutenberg_kg" / "model_setup.py"
+ENTMOOT = ROOT / "src" / "gutenberg_kg" / "serve" / "entmoot.py"
+SETUP_MODELS = ROOT / "scripts" / "setup_models.py"
 
 # distribution name -> Dockerfile ARG name.
 # kg-rag belongs here, not in a container-only bucket: it is declared in the
@@ -233,6 +238,34 @@ def model_default_problems() -> list[str]:
                 problems.append(
                     f"docs/INSTALLATION.md: does not name the {name} tier's model {tier['llm_id']}"
                 )
+    return problems + models_doc_problems(table)
+
+
+def models_doc_problems(table: dict) -> list[str]:
+    """Report every default model docs/MODELS.md does not list.
+
+    Also reports scripts/setup_models.py disagreeing with the moot default.
+
+    :param table: The parsed scripts/model_tiers.json.
+    :returns: One message per problem; empty when the page is complete.
+    """
+
+    def constant(path: Path, name: str) -> str:
+        found = re.search(rf'(?m)^{name}\s*=\s*"([^"]+)"', path.read_text())
+        return found.group(1) if found else f"<{name} not found in {path.name}>"
+
+    moot = constant(ENTMOOT, "DEFAULT_MODEL")
+    wanted = {tier["llm_id"] for tier in table["tiers"].values()} | {
+        table["image_model"]["repo"],
+        moot,
+        constant(MODEL_SETUP, "EMBED_MODEL"),
+        constant(MODEL_SETUP, "SPACY_MODEL"),
+    }
+    doc = MODELS_DOC.read_text() if MODELS_DOC.exists() else ""
+    problems = [f"docs/MODELS.md: does not list {m}" for m in sorted(wanted) if f"`{m}`" not in doc]
+    checked = constant(SETUP_MODELS, "MOOT_DEFAULT")
+    if checked != moot:
+        problems.append(f"setup_models.MOOT_DEFAULT is {checked}, but moots default to {moot}")
     return problems
 
 

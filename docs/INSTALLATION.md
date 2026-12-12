@@ -421,7 +421,8 @@ since the app can write its settings back on exit. Restart the worker
 
 #### Choosing a model
 
-The quickest way to set this up is `make models`. It picks the model that fits
+[Models](MODELS.md) lists every model the project uses. The quickest way to set
+this up is `make models`. It picks the model that fits
 this Mac's memory, downloads it into oMLX and sets it as the worker's default.
 It works with oMLX only, on Apple Silicon. Install oMLX, start it on port 8080 (see
 above), and set `VLLM_API_KEY` in `docker/.env` to its key before you run it.
@@ -443,7 +444,8 @@ and has oMLX rescan its models; a model oMLX already serves is not downloaded ag
 one short request, so a model oMLX refuses to load fails here with oMLX's own
 message and `docker/.env` is left as it was. Next it writes `VLLM_MODEL`,
 `MOOT_MODEL` and `IMAGE_IDLE_UNLOAD_S` to `docker/.env`, after backing the file
-up. Last, it pulls the worker image. It reports Docker's memory and oMLX's memory guard but
+up, and downloads the FLUX image model (4.6 GB) unless it is cached or you passed
+`IMAGES=openai`. Last, it pulls the worker image. It reports Docker's memory and oMLX's memory guard but
 does not change them. The tiers are in `scripts/model_tiers.json`:
 
 | Tier | Memory | Model | Size | Basis |
@@ -472,7 +474,7 @@ run each, plus four answers rewritten and rendered through FLUX.2 klein.
 Answer times include retrieval. Treat them as a ranking, not a benchmark.
 
 Size the model to memory. The weights must fit beside the FLUX image server
-(9 GB of weights, but 12-15 GB in memory once it has rendered), the worker
+(4.6 GB of weights, but 12-15 GB in memory once it has rendered), the worker
 container's VM and macOS:
 
 - **24 GB or less:** `Qwen3-8B-MLX-4bit`, the default. Measured on 24 GB; 16 GB is an estimate from its size.

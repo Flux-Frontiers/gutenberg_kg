@@ -12,7 +12,13 @@ memory (or the one named with --tier), and then:
   3. sends one short chat request, so a model oMLX refuses to load fails here
      with oMLX's own message, and docker/.env is left as it was;
   4. writes VLLM_MODEL, MOOT_MODEL and IMAGE_IDLE_UNLOAD_S to docker/.env,
-     after backing it up to docker/.env.bak-<UTC timestamp>.
+     after backing it up to docker/.env.bak-<UTC timestamp>;
+  5. downloads the FLUX image model into the Hugging Face cache, unless it is
+     there already or --images openai was given.
+
+With --check it changes nothing: it reports whether the models docker/.env
+names are on this Mac, and exits 1 when oMLX is running without one of them.
+`make up` runs that first (`make check-models`).
 
 `make models` runs this, then pulls the worker image. Docker's memory and
 oMLX's memory guard are reported, never changed. The oMLX API key is read from
@@ -24,6 +30,7 @@ Usage:
     python scripts/setup_models.py --model Qwen/Qwen3-8B-MLX-4bit   # any HF repo
     python scripts/setup_models.py --images openai   # OpenAI renders images
     python scripts/setup_models.py --dry-run         # say what would happen
+    python scripts/setup_models.py --check           # are the configured models here?
 
 Afterwards restart the stack: make down && make up
 """
@@ -39,6 +46,7 @@ import shutil
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,6 +59,13 @@ OMLX_HOME = Path.home() / ".omlx"
 OMLX_SETTINGS = OMLX_HOME / "settings.json"
 OMLX_MODELS = OMLX_HOME / "models"
 IMAGE_AGENT_PLIST = Path.home() / "Library" / "LaunchAgents" / "local.gutenkg-image.plist"
+
+#: What a moot uses when MOOT_MODEL is empty (serve/entmoot.py's DEFAULT_MODEL;
+#: scripts/check_pins.py fails when the two differ).
+MOOT_DEFAULT = "Qwen3.8-27B-4bit"
+
+#: Hosts in VLLM_ENDPOINT_URL that mean this Mac; the last is Apple's vmnet gateway.
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "host.docker.internal", "192.168.64.1"}
 
 #: Above this, a Docker VM on a Mac of 24 GB or less leaves oMLX too little room.
 DOCKER_VM_WARN_GB = 4.5
@@ -231,6 +246,99 @@ def has_weights(dest: Path) -> bool:
     return any(dest.glob("*.safetensors"))
 
 
+def env_value(text: str, key: str, default: str = "") -> str:
+    """Return ``key`` as Docker Compose resolves ``${KEY:-default}``.
+
+    The shell's value wins over the one in ``text`` (docker/.env), and an empty
+    value means ``default``.
+    """
+    found = re.findall(rf"(?m)^{re.escape(key)}=(.*)$", text)
+    value = os.environ.get(key, found[-1] if found else "")
+    return re.sub(r"\s+#.*$", "", value).strip().strip("\"'") or default
+
+
+def image_model_cached(repo: str) -> bool:
+    """Return whether the Hugging Face cache holds every weight file of ``repo``."""
+    home = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+    hub = Path(os.environ.get("HF_HUB_CACHE") or home / "hub")
+    for snapshot in (hub / f"models--{repo.replace('/', '--')}" / "snapshots").glob("*"):
+        indexes = list(snapshot.rglob("*.safetensors.index.json"))
+        if indexes and all(
+            (index.parent / name).exists()
+            for index in indexes
+            for name in json.loads(index.read_text())["weight_map"].values()
+        ):
+            return True
+    return False
+
+
+def check_configured(table: dict) -> int:
+    """Report whether the models docker/.env names are on this Mac.
+
+    Only a running oMLX that lacks a configured model is an error. oMLX being
+    off or absent is a note, because the worker also runs without a local LLM.
+
+    :param table: The parsed tier table.
+    :returns: The exit status: 1 if a configured model is missing, else 0.
+    """
+    if platform.system() != "Darwin" or platform.machine() != "arm64":
+        print("Models: not checked; oMLX and FLUX need an Apple Silicon Mac.")
+        return 0
+    text = ENV_FILE.read_text() if ENV_FILE.exists() else ""
+
+    image = table["image_model"]["repo"]
+    wants_flux = (
+        env_value(text, "WORKER_IMAGE_BACKEND", "mflux-serve") != "openai"
+        and os.environ.get("IMAGE_BACKEND") != "sdxl"
+    )
+    if wants_flux and not image_model_cached(image):
+        print(f"WARNING: the image model {image} is not downloaded.")
+        print(
+            f"  The first picture will wait for it. Fetch it now: {find_hf() or 'hf'} download {image}"
+        )
+
+    try:
+        omlx = OMLX()
+    except (OSError, ValueError):
+        print("Models: oMLX is not set up here, so the text model was not checked.")
+        return 0
+    endpoint = env_value(text, "VLLM_ENDPOINT_URL", "http://host.docker.internal:8080/v1")
+    url = urllib.parse.urlsplit(endpoint)
+    if url.hostname not in LOCAL_HOSTS or url.port != urllib.parse.urlsplit(omlx.base).port:
+        print(
+            "Models: VLLM_ENDPOINT_URL is not this Mac's oMLX, so the text model was not checked."
+        )
+        return 0
+    if not omlx.reachable():
+        print(f"WARNING: oMLX is not answering at {omlx.base}; answers and image prompts need it.")
+        return 0
+
+    served = omlx.models()
+    default = table["tiers"][table["default_tier"]]["llm_id"]
+    wanted = {"VLLM_MODEL": env_value(text, "VLLM_MODEL", default)}
+    if moot := env_value(text, "MOOT_MODEL"):
+        wanted["MOOT_MODEL"] = moot
+    elif MOOT_DEFAULT not in served:
+        print(f"WARNING: moots use {MOOT_DEFAULT}, which oMLX does not have.")
+        print("  Install it, or set MOOT_MODEL in docker/.env to a model oMLX has.")
+    # The worker sends the id as written, so only an exact match will do.
+    missing = {key: model for key, model in wanted.items() if model not in served}
+    for key, model in missing.items():
+        print(f"ERROR: {key}={model}, but oMLX does not have that model.", file=sys.stderr)
+        if also := resolve_served_id(served, model):
+            print(f"  oMLX serves it as {also}: set {key} to that.", file=sys.stderr)
+    if missing:
+        print(f"  oMLX has: {', '.join(served) or 'no models'}", file=sys.stderr)
+        print(
+            "  Set one of those in docker/.env, or run `make models` to install one.\n"
+            "  To start anyway: make up SKIP_MODEL_CHECK=1",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"Models: ok ({', '.join(dict.fromkeys(wanted.values()))})")
+    return 0
+
+
 def plist_idle_unload(text: str) -> str | None:
     """Return the launch agent's ``IMAGE_IDLE_UNLOAD_S`` value, or ``None`` if unset."""
     m = re.search(r"<key>IMAGE_IDLE_UNLOAD_S</key>\s*<string>([^<]*)</string>", text)
@@ -265,9 +373,14 @@ def main(argv: list[str] | None = None) -> int:
         help="where images are rendered (openai needs OPENAI_API_KEY in docker/.env)",
     )
     parser.add_argument("--dry-run", action="store_true", help="report the plan, change nothing")
+    parser.add_argument(
+        "--check", action="store_true", help="report whether the configured models are here"
+    )
     args = parser.parse_args(argv)
     # Line by line, so this script's output stays in order with `hf download`'s.
     sys.stdout.reconfigure(line_buffering=True)
+    if args.check:
+        return check_configured(table)
 
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         print("error: this sets up oMLX models, which need an Apple Silicon Mac.", file=sys.stderr)
@@ -314,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
     # under an org-prefixed id); then there is nothing to download.
     omlx = OMLX()
     online = omlx.reachable()
+    image = table["image_model"]
+    need_image = args.images == "local" and not image_model_cached(image["repo"])
     found = resolve_served_id(omlx.models(), tier["llm_id"]) if online else None
 
     if args.dry_run:
@@ -327,6 +442,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             state = f"to download (~{tier['llm_gb'] or '?'} GB)"
         print(f"  model: {dest} ({state})")
+        if args.images == "local":
+            image_state = f"to download (~{image['gb']} GB)" if need_image else "present"
+            print(f"  image model: {image['repo']} ({image_state})")
         for k, v in env_values.items():
             print(f"  docker/.env: {k}={v}")
         print("Dry run: nothing changed.")
@@ -407,6 +525,16 @@ def main(argv: list[str] | None = None) -> int:
         print("docker/.env already matches:")
     for k, v in env_values.items():
         print(f"  {k}={v}")
+
+    # 5. Fetch the image model. It goes in the Hugging Face cache, where mflux looks.
+    if need_image:
+        print(f"Downloading the image model {image['repo']} (~{image['gb']} GB) ...")
+        if subprocess.run([hf, "download", image["repo"]]).returncode != 0:
+            print(
+                f"error: download of {image['repo']} failed; the text model is set up.",
+                file=sys.stderr,
+            )
+            return 1
 
     report_memory(ram, omlx)
     if IMAGE_AGENT_PLIST.exists() and plist_idle_unload(IMAGE_AGENT_PLIST.read_text()) != str(
