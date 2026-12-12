@@ -221,12 +221,17 @@ Silicon and on x86 Linux or Windows, under Docker or Apple `container`
 and keys come from `docker/.env` when the container starts. Use another
 registry with `REGISTRY_IMAGE=...`.
 
+The download is about 3 GB, most of it the corpus bundle. Both runtimes fetch
+only the platform this machine runs. With Apple's tool the Makefile asks for
+that: a plain `container image pull` fetches both platforms, about 6 GB.
+
 #### Publishing the worker image (maintainers)
 
 `make publish-worker-image` builds every platform in `PLATFORMS` (default
 `linux/amd64,linux/arm64`) and pushes one image index to `REGISTRY_IMAGE`. The
-image carries the whole corpus bundle, several GB per platform; the bundle
-layer is the same bytes on both, so the registry stores it once.
+image carries the whole corpus bundle, about 2.2 GB compressed per platform.
+The two bundle layers hold the same files but differ in bytes, so the registry
+stores both.
 
 Publish with Docker:
 
