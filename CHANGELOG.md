@@ -10,6 +10,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- The `gutenkg` Claude Code skill moved to `plugin/skills/gutenkg/`.
+  `.claude/skills/gutenkg` is now a symlink to it.
 - **`make pull-worker-image RUNTIME=apple` downloads half as much,** about 3 GB.
   It now asks for `linux/arm64` only; Apple's `container image pull` fetches
   every platform by default. Docker already fetched one.
