@@ -214,3 +214,6 @@ renders/*
 app/ios/Corpus/*
 !app/ios/Corpus/.gitkeep
 .vscode/settings.json
+
+# The plugin's MCP config is generated and portable; track it.
+!/plugin/.mcp.json
