@@ -1180,19 +1180,19 @@ word-list = ["pyahocorasick"]
 
 [[package]]
 name = "diary-kg"
-version = "0.103.0"
+version = "0.105.1"
 description = "A knowledge graph builder and semantic search engine for diaries and journals"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "diary_kg-0.103.0-py3-none-any.whl", hash = "sha256:e1f7f60d29dd717fe7bec719cdc731e4b0f970d7b5856a9090c254a3d7744b75"},
-    {file = "diary_kg-0.103.0.tar.gz", hash = "sha256:ddf298ebe19f9b781a35d07a1cfc5430bd3db7c06cbe0baeedd95bb235ea9225"},
+    {file = "diary_kg-0.105.1-py3-none-any.whl", hash = "sha256:16da8741b24f9cefb2d84269b345b346e5564cfbfb2555478cba6765b61aef07"},
+    {file = "diary_kg-0.105.1.tar.gz", hash = "sha256:bdaabdf3083ab95dd682b10bfb2bc77c7b7d097b82ba5470779c032ae4e48808"},
 ]
 
 [package.dependencies]
 click = ">=8.1.0,<9"
-doc-kg = ">=0.29.0"
+doc-kg = ">=0.31.1"
 kgmodule-utils = {version = ">=0.35.0", extras = ["mcp"]}
 numpy = ">=1.24.0"
 pandas = ">=2.0.0"
@@ -1218,14 +1218,14 @@ files = [
 
 [[package]]
 name = "doc-kg"
-version = "0.31.0"
+version = "0.31.1"
 description = "A tool to build a semantically searchable knowledge graph from markdown and text documents"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "doc_kg-0.31.0-py3-none-any.whl", hash = "sha256:f791e167fb1f36e3d17f435707e03524331a49cec457c489928354365819b84a"},
-    {file = "doc_kg-0.31.0.tar.gz", hash = "sha256:971f4ab71888ae15607f3e5756e9f48461931259529da6e868e81cee71d92923"},
+    {file = "doc_kg-0.31.1-py3-none-any.whl", hash = "sha256:43aadeb530d04d2d92138a535b44ec7b8ba829e0e0370ce3e372397229f1b732"},
+    {file = "doc_kg-0.31.1.tar.gz", hash = "sha256:b5c0e32b086cac92c09bb8caf25805ae23f4441df180957d2c9f8a5a3ab6ecb8"},
 ]
 
 [package.dependencies]
@@ -1976,15 +1976,15 @@ referencing = ">=0.31.0"
 
 [[package]]
 name = "kg-rag"
-version = "0.25.0"
+version = "0.26.0"
 description = "Orchestration layer for the KGRAG(tm) components."
 optional = true
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 markers = "extra == \"kgdeps\""
 files = [
-    {file = "kg_rag-0.25.0-py3-none-any.whl", hash = "sha256:96ac7c1d2191d2f09f65dc6948d9a7dfb3f6a6911d460bb3a1967693d4f17628"},
-    {file = "kg_rag-0.25.0.tar.gz", hash = "sha256:6edb8cbd8a6b35547b34a619279dd65b4741852aaccc35e5dba8bb75869b286b"},
+    {file = "kg_rag-0.26.0-py3-none-any.whl", hash = "sha256:f82371fe255613470fbe88cad360aeba76442fcc57f44ae499e88fae51d5ca15"},
+    {file = "kg_rag-0.26.0.tar.gz", hash = "sha256:bbee706d387950c2c167db4c27f50f89f9b1ee1a4b2d91455b698d2e37e80e01"},
 ]
 
 [package.dependencies]
@@ -1997,9 +1997,9 @@ torch = ">=2.5.1"
 
 [package.extras]
 agent = ["agent-kg (>=0.17.0)"]
-all = ["PyQt5 (>=5.15.0)", "agent-kg (>=0.17.0)", "anthropic (>=2.0.0)", "connectome-kg (>=0.11.0)", "diary-kg (>=0.103.0)", "doc-kg (>=0.31.0)", "firecrawl-anydoc (>=0.1.9)", "ftree-kg (>=0.21.0)", "genealogy-kg (>=0.9.0)", "httpx (>=0.27.0)", "imagewright (>=0.2.0)", "markdown (>=3.6)", "memory-kg (>=0.14.0)", "openai (>=1.30.0)", "pandas (>=2.0.0)", "param (>=2.0.0)", "pillow (>=13.0.0)", "plotly (>=5.14.0)", "pycode-kg (>=0.31.0)", "pymupdf (>=2.0)", "pyvis (>=0.3.2)", "pyvista (>=0.44.0)", "pyvistaqt (>=0.11.0)", "streamlit (>=1.35.0)", "swift-kg (>=0.6.0)", "trame-vtk (>=2.0.0)", "tscode-kg (>=0.9.0)", "vault-kg (>=0.6.1)"]
+all = ["PyQt5 (>=5.15.0)", "agent-kg (>=0.17.0)", "anthropic (>=2.0.0)", "connectome-kg (>=0.11.0)", "diary-kg (>=0.105.0)", "doc-kg (>=0.31.0)", "firecrawl-anydoc (>=0.1.9)", "ftree-kg (>=0.21.0)", "genealogy-kg (>=0.9.0)", "httpx (>=0.27.0)", "imagewright (>=0.2.0)", "markdown (>=3.6)", "memory-kg (>=0.14.0)", "openai (>=1.30.0)", "pandas (>=2.0.0)", "param (>=2.0.0)", "pillow (>=13.0.0)", "plotly (>=5.14.0)", "pycode-kg (>=0.31.0)", "pymupdf (>=2.0)", "pyvis (>=0.3.2)", "pyvista (>=0.44.0)", "pyvistaqt (>=0.11.0)", "streamlit (>=1.35.0)", "swift-kg (>=0.6.0)", "trame-vtk (>=2.0.0)", "tscode-kg (>=0.9.0)", "vault-kg (>=0.6.1)"]
 connectome = ["connectome-kg (>=0.11.0)"]
-diary = ["diary-kg (>=0.103.0)"]
+diary = ["diary-kg (>=0.105.0)"]
 filetree = ["ftree-kg (>=0.21.0)"]
 genealogy = ["genealogy-kg (>=0.9.0)"]
 imagine = ["imagewright (>=0.2.0)", "kgmodule-utils[synthesis] (>=0.35.0)"]
@@ -2016,14 +2016,14 @@ viz3d = ["PyQt5 (>=5.15.0)", "markdown (>=3.6)", "param (>=2.0.0)", "pyvista (>=
 
 [[package]]
 name = "kgmodule-utils"
-version = "0.36.0"
+version = "0.37.0"
 description = "Shared types, graph store, semantic index, and pipeline base for the KGModule SDK"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "kgmodule_utils-0.36.0-py3-none-any.whl", hash = "sha256:a1bb4e9db171217182da9ad6e47f7ff0966de1870b9eadcc047dece1818738c1"},
-    {file = "kgmodule_utils-0.36.0.tar.gz", hash = "sha256:4276e33ed6e9275bbe37f8c1e0373403d96f963cda3d09be190a582acad5a397"},
+    {file = "kgmodule_utils-0.37.0-py3-none-any.whl", hash = "sha256:f08c5ab196abb003cb46ed6384431f752a15f08691f8660b8a1e777abd4ce2bf"},
+    {file = "kgmodule_utils-0.37.0.tar.gz", hash = "sha256:dc0b825bfd5cdff2a8c73ba9346a9bf014583a51eefee53b966831fa2d6086f7"},
 ]
 
 [package.dependencies]
