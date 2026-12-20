@@ -183,12 +183,17 @@ def test_image_tools_return_images(repo, stub_images):
     ]
 
 
-def test_a_missing_bundle_is_refused(tmp_path):
-    with pytest.raises(BaseException) as info:  # noqa: PT011 -- ExceptionGroup from the task group
-        _session(mcp_server.build_server(tmp_path), lambda c: c.call_tool("stats", {}))
-    assert "no graph at" in repr(info.value) or any(
-        "no graph at" in str(e) for e in getattr(info.value, "exceptions", ())
-    )
+def test_a_missing_bundle_starts_and_each_call_reports_it(tmp_path):
+    """The server starts in any folder; a missing graph is the call's error."""
+
+    async def calls(client):
+        listed = await client.list_tools()
+        return listed, await client.call_tool("stats", {})
+
+    listed, result = _session(mcp_server.build_server(tmp_path), calls)
+    assert listed.tools
+    assert result.isError
+    assert "no graph at" in result.content[0].text
 
 
 def test_query_corpus_opens_stores_by_vectors_path(tmp_path, monkeypatch):
