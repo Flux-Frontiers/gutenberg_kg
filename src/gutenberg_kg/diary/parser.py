@@ -115,6 +115,16 @@ _OLD_CONT_DATE_RE = re.compile(
     re.DOTALL,
 )
 
+# Pepys: days the Gutenberg text misnumbers, found by checking parsed days
+# against the calendar. Each is the day after its neighbor and repeats an
+# earlier day number. Keyed by (year, month, printed day, opening words) so a
+# change elsewhere in the text cannot misfire it.
+_PEPYS_DAY_CORRECTIONS: dict[tuple[int, int, int, str], int] = {
+    (1661, 11, 4, "At the office all the morning. At noon I went by appointment"): 14,
+    (1662, 5, 10, "Sir W. Pen and I did a little business at the office"): 20,
+    (1664, 12, 5, "Up, and in Sir W. Batten"): 6,
+}
+
 # Evelyn: day-first with inline year "29th December, 1659." / "3d February, 1660."
 # Note: Evelyn uses "3d" / "22d" for rd — included in suffix alternation.
 _DAY_FIRST_RE = re.compile(
@@ -355,8 +365,14 @@ class PepysParser(BaseDiaryParser):
             m = _CONT_DATE_RE.match(line)
             if m:
                 day = int(m.group(1))
+                rest = m.group(2) or ""
+                for (year, month, printed, opening), fixed in _PEPYS_DAY_CORRECTIONS.items():
+                    if (current_year, current_month, day) == (year, month, printed) and (
+                        rest.startswith(opening)
+                    ):
+                        day = fixed
                 if 1 <= day <= 31:
-                    return day, current_month, current_year, m.group(2) or ""
+                    return day, current_month, current_year, rest
             if paragraph_start:
                 m = _OLD_CONT_DATE_RE.match(line)
                 if m:

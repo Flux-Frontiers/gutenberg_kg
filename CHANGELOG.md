@@ -17,7 +17,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   II (22 and 23 April 1661), filed under the 21st. Pepys now parses to
   3,411 entries for the 3,439 days from 1 January 1660 to 31 May 1669; the
   rest are days he covered in one entry, a 13-day gap in October 1668, days
-  with no entry, and three days the text misnumbers. "2d" and "6d" are also
+  with no entry. Three days the text misnumbers ("4th." for 14 November
+  1661, "10th." for 20 May 1662, a second "5th." for 6 December 1664) are
+  corrected from a short list keyed by their opening words. "2d" and "6d" are also
   pence, so the old form counts only at the start of a paragraph. The
   diaries index must be rebuilt for the fix to take effect.
 

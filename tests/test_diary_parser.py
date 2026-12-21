@@ -162,6 +162,19 @@ def test_pepys_play_dialogue_is_not_a_date(tmp_path):
     assert "intend to stay" in entries[0].content
 
 
+def test_pepys_misnumbered_day_is_corrected(tmp_path):
+    """The text prints "4th." for 14 November 1661; only that entry moves."""
+    md = _write(
+        tmp_path,
+        "NOVEMBER 1661\n\n"
+        "4th. To the office, and so home to dinner and to bed.\n\n"
+        "13th. By appointment, we all went this morning to wait upon the Duke.\n\n"
+        "4th. At the office all the morning. At noon I went by appointment to the Sun.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert [e.timestamp.day for e in entries] == [4, 13, 14]
+
+
 def test_pepys_pence_at_line_start_is_not_a_date(tmp_path):
     """A wrapped line starting with pence (``6d.``, ``2d.``) continues the entry."""
     md = _write(
