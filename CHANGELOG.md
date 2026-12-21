@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Diary questions find the entries they ask about.** When an answer is
+  requested, the answer model first turns the question into a date range and
+  a few phrases in period wording, and a named diarist (Pepys, Evelyn,
+  Boswell or Johnson) limits the search to that diary. "What did Pepys see
+  during the Great Fire of London?" now returns his September 1666 entries
+  instead of fireworks and *The War of the Worlds*. These hits keep their
+  rank in `corpus="all"` results. Search-only queries are unchanged, and
+  each answered query gets one extra model call of about 1 s.
+
 ### Changed
 
 - The `gutenkg` Claude Code skill moved to `plugin/skills/gutenkg/`.
