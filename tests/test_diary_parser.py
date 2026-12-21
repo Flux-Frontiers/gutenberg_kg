@@ -130,6 +130,38 @@ def test_pepys_old_style_ordinals_open_entries(tmp_path):
     assert entries[3].content.startswith("To church")
 
 
+@pytest.mark.parametrize(
+    "marker",
+    ["27th: The last night", "31st Office day. The last night", "21 st. The last night"],
+)
+def test_pepys_loose_continuation_markers(tmp_path, marker):
+    """A colon, no punctuation, or a stray space after the day still opens it."""
+    md = _write(
+        tmp_path,
+        "JULY 1660\n\n"
+        "1st. The first day of the month passed quietly at home.\n\n"
+        f"{marker} Sir W. Batten came to his house.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert len(entries) == 2
+    assert entries[1].timestamp.day == int(marker[:2])
+    assert entries[1].content.endswith("came to his house.")
+
+
+def test_pepys_play_dialogue_is_not_a_date(tmp_path):
+    """Quoted play lines such as ``2nd Doorkeeper.`` do not open entries."""
+    md = _write(
+        tmp_path,
+        "JULY 1660\n\n"
+        "1st. To the playhouse, where a scene went thus:\n\n"
+        "2nd Doorkeeper.  Will you pay me, sir?\n\n"
+        "4th Man.  No; I don't intend to stay.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert len(entries) == 1
+    assert "intend to stay" in entries[0].content
+
+
 def test_pepys_pence_at_line_start_is_not_a_date(tmp_path):
     """A wrapped line starting with pence (``6d.``, ``2d.``) continues the entry."""
     md = _write(

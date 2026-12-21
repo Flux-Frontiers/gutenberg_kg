@@ -95,9 +95,12 @@ _ABBR_DATE_RE = re.compile(
 )
 
 # Pepys: continuation entry "2nd." or "11th (Lord's day)."
+# The text also has "27th:" (7 times), "31st Office day." with no punctuation
+# (2) and "21 st." (1). A bare space must be followed by a word and a space,
+# so quoted play lines such as "2nd Doorkeeper." stay in the entry.
 _CONT_DATE_RE = re.compile(
-    r"^(\d{1,2})(?:st|nd|rd|th)"
-    r"(?:[.,]\s*|\s+(?=\())"
+    r"^(\d{1,2}) ?(?:st|nd|rd|th)"
+    r"(?:[.,:]\s*|\s+(?=\()|\s+(?=[A-Z][a-z]*\s))"
     r"(?:\([^)]*\))?[.,]?\s*(.*)",
     re.DOTALL,
 )

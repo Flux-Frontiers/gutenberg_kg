@@ -10,14 +10,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- **Pepys entries dated "22d." or "3d." get their own day.** Pepys writes
-  2d, 3d, 22d and 23d for 2nd, 3rd, 22nd and 23rd, and the parser did not
-  read that form, so each of those entries was merged into the day before.
-  40 entries were affected, among them the coronation of Charles II (22 and
-  23 April 1661), which was filed under the 21st. The form is read only at
-  the start of a paragraph, so a line that begins with a price such as
-  "6d." still belongs to the entry it is in. The diaries index must be
-  rebuilt for the fix to take effect.
+- **50 Pepys entries were merged into the day before.** The parser missed
+  four ways the text marks a day: Pepys's own 2d, 3d, 22d and 23d (40
+  entries), a colon ("27th:", 7), no punctuation ("31st Office day.", 2)
+  and a stray space ("21 st.", 1). Among them was the coronation of Charles
+  II (22 and 23 April 1661), filed under the 21st. Pepys now parses to
+  3,411 entries for the 3,439 days from 1 January 1660 to 31 May 1669; the
+  rest are days he covered in one entry, a 13-day gap in October 1668, days
+  with no entry, and three days the text misnumbers. "2d" and "6d" are also
+  pence, so the old form counts only at the start of a paragraph. The
+  diaries index must be rebuilt for the fix to take effect.
 
 ## [1.46.0] - 2026-12-21
 
