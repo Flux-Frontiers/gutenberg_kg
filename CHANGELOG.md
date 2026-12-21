@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-21
+
 ### Added
 
 - **Diary questions find the entries they ask about.** When an answer is
@@ -24,8 +26,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **diary-kg 0.106.1** (lock, Dockerfile and floor). Its text-diary indices no
   longer embed each entry's front matter and topics line, so the first chunk
   of every entry is searchable again. Rebuild the diary indices to pick it up.
+- **The KG pins move as a set:** kgmodule-utils 0.39.0, kg-rag 0.27.0 and
+  doc-kg 0.32.0 in the lock and the Dockerfile. With kgmodule-utils 0.38.0
+  the MCP server starts without a graph and reports a missing bundle on the
+  first tool call.
 - The `gutenkg` Claude Code skill moved to `plugin/skills/gutenkg/`.
-  `.claude/skills/gutenkg` is now a symlink to it.
+  `.claude/skills/gutenkg` is now a symlink to it, and the generated
+  `plugin/.mcp.json` is tracked.
 - **`make pull-worker-image RUNTIME=apple` downloads half as much,** about 3 GB.
   It now asks for `linux/arm64` only; Apple's `container image pull` fetches
   every platform by default. Docker already fetched one.
