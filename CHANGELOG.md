@@ -10,14 +10,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **A calendar audit of the Pepys parse.** `make audit-diaries` checks that
-  every day from 1 January 1660 to 31 May 1669 has exactly one entry or a
-  recorded reason for having none, that no date repeats or runs backwards,
-  and that no paragraph starting with a day marker was left inside another
-  entry. It writes the audited entry list (date, source line, content hash)
-  to `entries.audit.tsv` beside the diary, and `tests/test_diary_audit.py`
-  fails when the parse no longer matches it. Run against the old parser,
-  the audit reports 53 unexplained gaps and 50 missed day markers.
+- **An audit of every diary parse.** `make audit-diaries` checks Pepys,
+  both Evelyn volumes and Boswell: dates inside each diary's span, no date
+  repeated or running backwards unless the text prints it so (each such
+  case is recorded with its reason), and no paragraph starting with a day
+  marker left inside another entry. Pepys is also checked against the
+  calendar (every day from 1 January 1660 to 31 May 1669 has an entry or a
+  recorded reason for having none) and Boswell's weekdays against 1773. It
+  writes each audited entry list (date, source line, content hash) to
+  `entries.audit.tsv` beside the diary, and `tests/test_diary_audit.py`
+  fails when a parse no longer matches. Run against the old parsers, the
+  audit reports 53 unexplained Pepys gaps, 50 missed Pepys day markers and
+  10 missed Evelyn entries.
 
 ### Fixed
 
@@ -33,6 +37,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   corrected from a short list keyed by their opening words. "2d" and "6d" are also
   pence, so the old form counts only at the start of a paragraph. The
   diaries index must be rebuilt for the fix to take effect.
+- **10 Evelyn entries were merged into the one before or dropped.** The
+  parser missed a weekday before the date ("Sunday 7th July, 1650."), day
+  ranges ("9th-16th June, 1700.", "8th to 30th November, 1691.", filed
+  under the first day) and a feast before the year ("8th February, Ash
+  Wednesday, 1665."). Entries under 10 characters ("8th July, 1669.
+  Oxford.", "A fast.") were dropped, as was "29th February, 1671.", a day
+  1671 did not have; it is now filed under the 28th. Evelyn now parses to
+  876 and 1,436 entries (was 875 and 1,427). Boswell needed no change.
 
 ## [1.46.0] - 2026-12-21
 

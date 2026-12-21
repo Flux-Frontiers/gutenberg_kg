@@ -276,6 +276,43 @@ def test_evelyn_day_first_inline_year(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "marker,day,month,year",
+    [
+        ("Sunday 7th July, 1650.", 7, 7, 1650),
+        ("9th and 10th October, 1671.", 9, 10, 1671),
+        ("8th to 30th November, 1691.", 8, 11, 1691),
+        ("15th-23d November, 1696.", 15, 11, 1696),
+        ("9th-16th June, 1700.", 9, 6, 1700),
+        ("8th February, Ash Wednesday, 1665.", 8, 2, 1665),
+    ],
+)
+def test_evelyn_marker_variants_open_entries(tmp_path, marker, day, month, year):
+    """A weekday, a day range or a feast name in the marker still opens the entry.
+
+    Regression: each of these was read as text of the entry before, under its date.
+    """
+    md = _write(
+        tmp_path,
+        "1st January, 1640. An earlier entry with enough text to be kept.\n\n"
+        f"{marker} The entry itself begins here and runs on.\n",
+    )
+    entries = list(EvelynParser().parse(md))
+    assert len(entries) == 2
+    assert entries[1].timestamp == datetime(year, month, day)
+    assert entries[1].content.startswith("The entry itself")
+
+
+def test_evelyn_impossible_date_is_corrected_not_dropped(tmp_path):
+    """The text's "29th February, 1671." is kept, filed under the 28th."""
+    md = _write(
+        tmp_path,
+        "29th February, 1671. I went to thank the Treasurer, who was my great friend.\n",
+    )
+    entries = list(EvelynParser().parse(md))
+    assert [e.timestamp for e in entries] == [datetime(1671, 2, 28)]
+
+
+@pytest.mark.parametrize(
     "marker,expected_year",
     [
         ("29th December, 1659.", 1659),

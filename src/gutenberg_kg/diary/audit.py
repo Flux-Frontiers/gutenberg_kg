@@ -1,15 +1,18 @@
-"""Audit of the Pepys diary parse against the calendar.
+"""Audit of the diary parses: dates, order, gaps and missed day markers.
 
-Pepys wrote nearly every day from 1 January 1660 to 31 May 1669, so the
-parsed entries can be checked day by day: every calendar day must have exactly
-one entry or a recorded reason for having none, dates must never repeat or run
-backwards, and no paragraph may start with a day marker that opened no entry.
-A parser change that merges or splits entries fails this audit.
+Each diary's parsed entries are checked against what the text can promise:
+dates inside the diary's span, no date repeated or running backwards unless
+the text itself prints it so (recorded below with the reason), and no
+paragraph starting with a day marker left inside another entry. Pepys wrote
+nearly every day, so his diary is also checked day by day against the
+calendar: every day from 1 January 1660 to 31 May 1669 has an entry or a
+recorded reason for having none. Boswell's weekdays are checked against the
+1773 calendar. A parser change that merges, splits or redates an entry fails.
 
-The audited entry list is committed beside the diary as ``entries.audit.tsv``
-(date, source line, content hash). ``make audit-diaries`` rewrites it after a
-deliberate parser change; ``tests/test_diary_audit.py`` checks that the parse
-still matches it.
+Each diary's audited entry list is committed beside it as
+``entries.audit.tsv`` (date, source line, content hash). ``make
+audit-diaries`` rewrites them after a deliberate parser change;
+``tests/test_diary_audit.py`` checks that the parses still match.
 """
 
 from __future__ import annotations
@@ -21,17 +24,12 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
-from gutenberg_kg.diary.parser import ParsedEntry, PepysParser
+from gutenberg_kg.diary.parser import ParsedEntry, get_parser
 
-PEPYS_DIR = Path("corpus/diaries/The Diary of Samuel Pepys — Complete")
-PEPYS_MD = PEPYS_DIR / "the_diary_of_samuel_pepys_complete.md"
-PEPYS_AUDIT = PEPYS_DIR / "entries.audit.tsv"
+DIARIES_ROOT = Path("corpus/diaries")
 
-PEPYS_FIRST = date(1660, 1, 1)
-PEPYS_LAST = date(1669, 5, 31)
-
-# Calendar days with no entry of their own, and why. Found by reading the text
-# around each gap; a new gap fails the audit until it is explained here.
+# Calendar days with no Pepys entry of their own, and why. Found by reading the
+# text around each gap; a new gap fails the audit until it is explained here.
 _JULY_1661_A = "one entry headed '8th, 9th, Loth, 11th, 12th, 13th.'"
 _JULY_1661_B = "one entry headed '16th, 17th, 18th, 19th.'"
 _OCT_1668 = "editor's note: no entry occurs for thirteen days"
@@ -57,75 +55,192 @@ PEPYS_NO_ENTRY_DAYS: dict[date, str] = {
     },
 }
 
-# Paragraphs that start like a day but are not one: lines of a play Pepys
-# quotes in a footnote (August 1667). Matched by their opening words.
-PEPYS_NOT_DAYS: tuple[str, ...] = (
-    "3d Man.  Impudent rascal",
-    "2nd Doorkeeper.  Will you pay me",
-    "4th Man.  No; I don",
-    "2nd Doorkeeper.  So you say every day",
+
+@dataclass(frozen=True)
+class DiarySpec:
+    """What the audit expects of one diary.
+
+    :param folder: The diary's folder under ``corpus/diaries``.
+    :param fmt: Parser format name.
+    :param first: Earliest date an entry may carry.
+    :param last: Latest date an entry may carry.
+    :param no_entry_days: For a daily diary, the days without an entry and why;
+        ``None`` skips the calendar check.
+    :param repeats: Dates the text itself prints twice, and why.
+    :param backwards: ``(earlier entry, later entry)`` date pairs the text
+        itself prints out of order, and why.
+    :param not_days: Opening words of paragraphs that look like a day marker
+        but are not one.
+    :param check_weekdays: Check a leading weekday against the date.
+    """
+
+    folder: str
+    fmt: str
+    first: date
+    last: date
+    no_entry_days: dict[date, str] | None = None
+    repeats: dict[date, str] = field(default_factory=dict)
+    backwards: dict[tuple[date, date], str] = field(default_factory=dict)
+    not_days: tuple[str, ...] = ()
+    check_weekdays: bool = False
+
+    @property
+    def directory(self) -> Path:
+        return DIARIES_ROOT / self.folder
+
+    @property
+    def markdown(self) -> Path:
+        return next(p for p in sorted(self.directory.glob("*.md")) if p.name != "reference.md")
+
+    @property
+    def audit_file(self) -> Path:
+        return self.directory / "entries.audit.tsv"
+
+
+_AS_PRINTED = "printed so in the text"
+DIARIES: tuple[DiarySpec, ...] = (
+    DiarySpec(
+        folder="The Diary of Samuel Pepys — Complete",
+        fmt="pepys",
+        first=date(1660, 1, 1),
+        last=date(1669, 5, 31),
+        no_entry_days=PEPYS_NO_ENTRY_DAYS,
+        not_days=(
+            # Lines of a play Pepys quotes in a footnote (August 1667).
+            "3d Man.  Impudent rascal",
+            "2nd Doorkeeper.  Will you pay me",
+            "4th Man.  No; I don",
+            "2nd Doorkeeper.  So you say every day",
+            # The date of a letter he copies out, and his closing date line.
+            "November 17, 1663.",
+            "May 31, 1669.",
+        ),
+    ),
+    DiarySpec(
+        folder="The Diary of John Evelyn — Volume 1",
+        fmt="evelyn",
+        first=date(1620, 10, 31),
+        last=date(1664, 12, 31),
+        repeats={date(1641, 10, 8): "two entries headed 8th October, 1641"},
+        backwards={(date(1660, 11, 1), date(1660, 10, 3)): _AS_PRINTED},
+        # A row of a table of expenses.
+        not_days=("11th Aug., 1645",),
+    ),
+    DiarySpec(
+        folder="The Diary of John Evelyn — Volume 2",
+        fmt="evelyn",
+        first=date(1665, 1, 1),
+        last=date(1706, 2, 27),
+        repeats={date(1671, 2, 28): "the text's 29th February, 1671 is filed under the 28th"},
+        backwards={
+            (date(1695, 6, 7), date(1695, 5, 14)): _AS_PRINTED,
+            (date(1704, 10, 31), date(1704, 2, 9)): _AS_PRINTED,
+        },
+    ),
+    DiarySpec(
+        folder="The Journal of a Tour to the Hebrides with Samuel Johnson",
+        fmt="boswell",
+        first=date(1773, 8, 14),
+        last=date(1773, 11, 22),
+        # The date of Boswell's postscript, after the tour.
+        not_days=("March 3, 1785.",),
+        check_weekdays=True,
+    ),
 )
 
-# Deliberately looser than the parser: any paragraph that opens with a number
-# and an ordinal suffix is a candidate day, whatever follows it.
-_DAY_MARKER_RE = re.compile(r"^(?:[A-Z][a-z]+\.?\s+)?\d{1,2} ?(?:st|nd|rd|th|d)\b")
+_MONTHS = (
+    "January|February|March|April|May|June|July|August|September|October|November|December"
+    "|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec"
+)
+_WEEKDAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+
+# Deliberately looser than the parsers: a paragraph that opens with a day
+# number and an ordinal suffix, or a month and a number, perhaps after a
+# weekday, is a candidate day whatever follows it.
+_DAY_MARKER_RE = re.compile(
+    rf"^(?:(?:{_WEEKDAYS})[.,]?\s+)?"
+    rf"(?:\d{{1,2}} ?(?:st|nd|rd|th|d)\b|(?:{_MONTHS})\.?\s+\d{{1,2}}\b)"
+)
+_LEADING_WEEKDAY_RE = re.compile(rf"^({_WEEKDAYS})\b")
 
 
 @dataclass
 class AuditResult:
     """What the audit found. ``ok`` is true when every list is empty."""
 
+    spec: DiarySpec
     entries: list[ParsedEntry]
     out_of_range: list[date] = field(default_factory=list)
     repeated: list[date] = field(default_factory=list)
     backwards: list[tuple[date, date]] = field(default_factory=list)
     unexplained_gaps: list[date] = field(default_factory=list)
-    stale_explanations: list[date] = field(default_factory=list)
+    stale_explanations: list[object] = field(default_factory=list)
     unopened_markers: list[tuple[int, str]] = field(default_factory=list)
+    wrong_weekdays: list[tuple[date, str]] = field(default_factory=list)
+
+    PROBLEMS = (
+        "out_of_range",
+        "repeated",
+        "backwards",
+        "unexplained_gaps",
+        "stale_explanations",
+        "unopened_markers",
+        "wrong_weekdays",
+    )
 
     @property
     def ok(self) -> bool:
-        return not (
-            self.out_of_range
-            or self.repeated
-            or self.backwards
-            or self.unexplained_gaps
-            or self.stale_explanations
-            or self.unopened_markers
-        )
+        return not any(getattr(self, name) for name in self.PROBLEMS)
 
 
-def audit_pepys(md_path: Path = PEPYS_MD) -> AuditResult:
-    """Parse the Pepys diary and check it against the calendar.
+def audit_diary(spec: DiarySpec) -> AuditResult:
+    """Parse one diary and check it against its spec.
 
-    :param md_path: The Pepys markdown.
+    :param spec: The diary and what to expect of it.
     :return: The parsed entries and every problem found.
     """
-    entries = list(PepysParser().parse(md_path))
+    md_path = spec.markdown
+    entries = list(get_parser(spec.fmt).parse(md_path))
     days = [e.timestamp.date() for e in entries]
-    result = AuditResult(entries=entries)
+    result = AuditResult(spec=spec, entries=entries)
 
-    result.out_of_range = [d for d in days if not PEPYS_FIRST <= d <= PEPYS_LAST]
+    result.out_of_range = [d for d in days if not spec.first <= d <= spec.last]
+
     seen: set[date] = set()
+    repeated: set[date] = set()
     for d in days:
         if d in seen:
-            result.repeated.append(d)
+            repeated.add(d)
         seen.add(d)
-    result.backwards = [(a, b) for a, b in zip(days, days[1:], strict=False) if b < a]
+    result.repeated = sorted(repeated - spec.repeats.keys())
+    pairs = {(a, b) for a, b in zip(days, days[1:], strict=False) if b < a}
+    result.backwards = sorted(pairs - spec.backwards.keys())
+    result.stale_explanations = [
+        *sorted(spec.repeats.keys() - repeated),
+        *sorted(spec.backwards.keys() - pairs),
+    ]
 
-    calendar = {PEPYS_FIRST + timedelta(n) for n in range((PEPYS_LAST - PEPYS_FIRST).days + 1)}
-    result.unexplained_gaps = sorted(calendar - seen - PEPYS_NO_ENTRY_DAYS.keys())
-    result.stale_explanations = sorted(PEPYS_NO_ENTRY_DAYS.keys() & seen)
+    if spec.no_entry_days is not None:
+        span = (spec.last - spec.first).days + 1
+        calendar = {spec.first + timedelta(n) for n in range(span)}
+        result.unexplained_gaps = sorted(calendar - seen - spec.no_entry_days.keys())
+        result.stale_explanations += sorted(spec.no_entry_days.keys() & seen)
 
     lines = md_path.read_text(encoding="utf-8").splitlines()
     starts = {e.source_line for e in entries}
-    first_section = min(starts, default=0)
+    first_entry = min(starts, default=0)
     for n, raw in enumerate(lines, start=1):
         line = raw.strip()
-        if n < first_section or n in starts or (n > 1 and lines[n - 2].strip()):
+        if n < first_entry or n in starts or (n > 1 and lines[n - 2].strip()):
             continue
-        if _DAY_MARKER_RE.match(line) and not line.startswith(PEPYS_NOT_DAYS):
+        if _DAY_MARKER_RE.match(line) and not line.startswith(spec.not_days):
             result.unopened_markers.append((n, line[:60]))
+
+    if spec.check_weekdays:
+        for e in entries:
+            m = _LEADING_WEEKDAY_RE.match(lines[e.source_line - 1].strip())
+            if m and m.group(1) != e.timestamp.strftime("%A"):
+                result.wrong_weekdays.append((e.timestamp.date(), m.group(1)))
     return result
 
 
@@ -143,32 +258,27 @@ def audit_rows(entries: list[ParsedEntry]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Audit Pepys; with ``--write``, rewrite the committed entry list.
+    """Audit every diary; with ``--write``, rewrite their committed entry lists.
 
     :param argv: Command-line arguments; ``--write`` is the only one.
-    :return: 0 when the audit passes, 1 otherwise.
+    :return: 0 when every audit passes, 1 otherwise.
     """
     args = sys.argv[1:] if argv is None else argv
-    result = audit_pepys()
-    n = len(result.entries)
-    print(f"Pepys: {n} entries, {len(PEPYS_NO_ENTRY_DAYS)} explained days without one")
-    for name in (
-        "out_of_range",
-        "repeated",
-        "backwards",
-        "unexplained_gaps",
-        "stale_explanations",
-        "unopened_markers",
-    ):
-        found = getattr(result, name)
-        if found:
-            print(f"  {name}: {len(found)}: {found[:10]}")
-    if not result.ok:
+    results = [audit_diary(spec) for spec in DIARIES]
+    for r in results:
+        print(f"{r.spec.folder}: {len(r.entries)} entries")
+        for name in AuditResult.PROBLEMS:
+            found = getattr(r, name)
+            if found:
+                print(f"  {name}: {len(found)}: {found[:10]}")
+    if not all(r.ok for r in results):
         print("audit FAILED; entries.audit.tsv not written")
         return 1
     if "--write" in args:
-        PEPYS_AUDIT.write_text("\n".join(audit_rows(result.entries)) + "\n", encoding="utf-8")
-        print(f"wrote {PEPYS_AUDIT}")
+        for r in results:
+            text = "\n".join(audit_rows(r.entries)) + "\n"
+            r.spec.audit_file.write_text(text, encoding="utf-8")
+            print(f"wrote {r.spec.audit_file}")
     return 0
 
 

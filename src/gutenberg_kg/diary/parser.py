@@ -127,11 +127,24 @@ _PEPYS_DAY_CORRECTIONS: dict[tuple[int, int, int, str], int] = {
 
 # Evelyn: day-first with inline year "29th December, 1659." / "3d February, 1660."
 # Note: Evelyn uses "3d" / "22d" for rd — included in suffix alternation.
+# The text also has "Sunday 7th July, 1650.", day ranges ("9th-16th June",
+# "8th to 30th November", "9th and 10th October", filed under the first day)
+# and a feast between month and year ("8th February, Ash Wednesday, 1665.").
 _DAY_FIRST_RE = re.compile(
-    rf"^(\d{{1,2}})(?:st|nd|rd|th|d)\.?\s+({_MONTH_NAMES})"
-    r"[,.]?\s+(\d{4})(?:-(\d{1,4}))?[.,]?\s*(.*)",
+    r"^(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?"
+    r"(\d{1,2})(?:st|nd|rd|th|d)"
+    r"(?:\s*(?:-|to|and)\s*\d{1,2}(?:st|nd|rd|th|d))?"
+    rf"\.?\s+({_MONTH_NAMES})"
+    r"[,.]?\s+(?:[A-Z][a-z]+(?: [A-Z][a-z]+)*,\s+)?"
+    r"(\d{4})(?:-(\d{1,4}))?[.,]?\s*(.*)",
     re.DOTALL | re.IGNORECASE,
 )
+
+# Evelyn: dates the text prints wrongly, keyed like _PEPYS_DAY_CORRECTIONS.
+# 1671 was not a leap year, so "29th February, 1671." would be dropped whole.
+_EVELYN_DATE_CORRECTIONS: dict[tuple[int, int, int, str], tuple[int, int, int]] = {
+    (1671, 2, 29, "I went to thank the Treasurer"): (1671, 2, 28),
+}
 
 # Boswell: weekday-prefixed, no year "Sunday, 15th August"
 _WEEKDAY_RE = re.compile(
@@ -244,7 +257,7 @@ class BaseDiaryParser(ABC):
             if not current_lines or current_day == 0:
                 return None
             content = _clean("\n".join(current_lines))
-            if len(content) < 10:
+            if len(content) < 5:
                 return None
             try:
                 ts = datetime(current_year, current_month, current_day)
@@ -401,7 +414,11 @@ class EvelynParser(BaseDiaryParser):
         if not month:
             return None
         year = _resolve_dual_year(m.group(3), m.group(4))
-        return int(m.group(1)), month, year, m.group(5) or ""
+        day, rest = int(m.group(1)), m.group(5) or ""
+        for (y, mo, d, opening), fixed in _EVELYN_DATE_CORRECTIONS.items():
+            if (year, month, day) == (y, mo, d) and rest.startswith(opening):
+                year, month, day = fixed
+        return day, month, year, rest
 
 
 class BoswellParser(BaseDiaryParser):
