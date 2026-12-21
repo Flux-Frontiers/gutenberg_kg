@@ -1180,14 +1180,14 @@ word-list = ["pyahocorasick"]
 
 [[package]]
 name = "diary-kg"
-version = "0.106.0"
+version = "0.106.1"
 description = "A knowledge graph builder and semantic search engine for diaries and journals"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "diary_kg-0.106.0-py3-none-any.whl", hash = "sha256:e6ce49b6d1bf016d6ac79cca623160ef0d24b601a73603b405523e4c0a0b62d4"},
-    {file = "diary_kg-0.106.0.tar.gz", hash = "sha256:9c745638afcf091dc1549a05d9b716b968427876075ae50ba7996a921c22e6e8"},
+    {file = "diary_kg-0.106.1-py3-none-any.whl", hash = "sha256:35d5d026d832c2496c0aa0010de5eaca1d3c62df643d01d2cf1b46827b21cbbf"},
+    {file = "diary_kg-0.106.1.tar.gz", hash = "sha256:7d0a1887bfcae7d202a3502e69bdff962795cc980accbb9fc9543afd1285d409"},
 ]
 
 [package.dependencies]
@@ -6781,4 +6781,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "2753fd2cd7178ba9fdc773f9dc124cf2f202c4d0552f2199bb4c2255ab8bf06f"
+content-hash = "dcbd5985dd7cac9eb335c7db09f7a3a9a9ed05166f3b4fedf7868b048ebe4ac9"
