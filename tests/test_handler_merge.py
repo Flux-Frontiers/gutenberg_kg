@@ -172,3 +172,40 @@ class TestRescueTolerance:
         diaries = [_hit("d0", 0.85), _hit("d1", 0.30)]
         merged = merge_by_rank(books, diaries, 4, rrf_k=RRF_K, lexically_rescued={"b1", "d1"})
         assert [h["score"] for h in merged] == [0.90, 0.85, 0.40, 0.30]
+
+
+class TestPinned:
+    def test_a_planned_diary_hit_keeps_its_rank_below_any_tolerance(self):
+        """The Great Fire shape: the dated Pepys entry scores 0.43 against books near 0.7.
+
+        Once BM25 rescues a book, the rest of the field competes on cosine, and
+        an unpinned planned hit drops out of the window.
+        """
+        books = [_hit(f"b{i}", 0.72 - i * 0.01) for i in range(6)]
+        diaries = [_hit("pepys:fire", 0.43)]
+
+        unpinned = _merge(books, diaries, k=4, rescued={"b5"})
+        pinned = [
+            h["node_id"]
+            for h in merge_by_rank(
+                books, diaries, 4, rrf_k=RRF_K, lexically_rescued={"b5"}, pinned={"pepys:fire"}
+            )
+        ]
+
+        assert "pepys:fire" not in unpinned
+        assert pinned.index("pepys:fire") == 1
+
+    def test_pins_alone_keep_a_planned_hit_in_the_window(self):
+        books = [_hit(f"b{i}", 0.72 - i * 0.01) for i in range(6)]
+        diaries = [_hit("pepys:fire", 0.43)]
+        ids = [
+            h["node_id"]
+            for h in merge_by_rank(books, diaries, 4, rrf_k=RRF_K, pinned={"pepys:fire"})
+        ]
+        assert ids.index("pepys:fire") == 1
+
+    def test_no_pins_and_no_rescues_is_the_old_merge(self):
+        books = [_hit("b0", 0.9), _hit("b1", 0.1)]
+        diaries = [_hit("d0", 0.8)]
+        plain = merge_by_rank(books, diaries, 3, rrf_k=RRF_K, pinned=set())
+        assert [h["node_id"] for h in plain] == _merge(books, diaries, k=3)

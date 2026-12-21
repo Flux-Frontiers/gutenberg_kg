@@ -92,6 +92,7 @@ from gutenberg_kg.diary_meta import diary_slug as _diary_slug
 from gutenberg_kg.serve.cors import CORS_ENV, cors_origins
 from gutenberg_kg.serve.diary_browse import diary_chapter as _diary_chapter
 from gutenberg_kg.serve.diary_browse import diary_chapters as _diary_chapters
+from gutenberg_kg.serve.diary_plan import DiaryPlan, plan_diary_query
 from gutenberg_kg.serve.fusion import merge_by_rank as _merge_by_rank
 from gutenberg_kg.serve.image_backends import image_backends, image_synth_for_backend
 from gutenberg_kg.serve.moot_ops import MOOT_OPS, MootSessions, authorized
@@ -633,6 +634,7 @@ def _semantic_search_diaries(
     min_score: float = 0.0,
     semantic_floor: float = 0.0,
     slug: str | None = None,
+    plan: DiaryPlan | None = None,
 ) -> list[dict]:
     """Pure cosine search across the DiaryKG vector tables, merged by score.
 
@@ -646,6 +648,10 @@ def _semantic_search_diaries(
     :param semantic_floor: If the best hit is below this, discard the whole set.
     :param slug: Search only this diary's table (a ``DIARY_META`` slug); ``None``
         searches them all. A slug with no open table returns no hits.
+    :param plan: The answer model's plan (:mod:`~gutenberg_kg.serve.diary_plan`).
+        Its hits come first, in fused order, and the plain hits fill the rest of
+        ``k``; each hit's ``planned`` flag says which it is.  ``slug`` wins over
+        the plan's diarist.
     :returns: Hit dictionaries ranked best-first across all diary KGs.
     """
     tables = _DIARY_TABLES
@@ -661,9 +667,109 @@ def _semantic_search_diaries(
         hits.extend(_rows_to_hits(rows, name, "KGKind.DIARY", min_score))
     hits.sort(key=lambda h: h["score"], reverse=True)
     hits = hits[:k]
-    _attach_diary_fields(hits)  # clean text + timestamp from each diary's SQLite
+    # The floor judges whether the diaries answer the question at all, so it
+    # reads the plain search; a plan cannot make an irrelevant corpus relevant.
     if semantic_floor > 0.0 and hits and hits[0]["score"] < semantic_floor:
         return []
+    if plan is not None and (plan.queries or plan.filtered):
+        if slug is None and plan.slugs:
+            tables = {s: t for s, t in tables.items() if s in plan.slugs}
+        planned = _planned_diary_search(query, plan, k, min_score, tables)
+        if planned:
+            seen = {h["node_id"] for h in planned}
+            hits = (planned + [h for h in hits if h["node_id"] not in seen])[:k]
+    _attach_diary_fields(hits)  # clean text + timestamp from each diary's SQLite
+    return hits
+
+
+def _diary_ids_in_range(slug: str, date_from, date_to) -> list[str]:
+    """Chunk and section ids of one diary whose entry date falls in a range.
+
+    :param slug: A registered diary's slug.
+    :param date_from: First day, inclusive, or ``None`` for no lower bound.
+    :param date_to: Last day, inclusive, or ``None`` for no upper bound.
+    :returns: Node ids; empty when the diary has no graph or no entry in range.
+    """
+    db_path = _KG_SQLITE.get(slug)
+    if not db_path or not Path(db_path).exists():
+        return []
+    sql = "SELECT id FROM nodes WHERE kind IN ('chunk', 'section')"
+    args: list[str] = []
+    if date_from:
+        sql += " AND substr(timestamp, 1, 10) >= ?"
+        args.append(date_from.isoformat())
+    if date_to:
+        sql += " AND substr(timestamp, 1, 10) <= ?"
+        args.append(date_to.isoformat())
+    with sqlite3.connect(str(db_path)) as con:
+        return [row[0] for row in con.execute(sql, args)]
+
+
+def _id_list_sql(ids) -> str:
+    """Quote node ids, taken from our own graphs, for an ``id IN (...)`` clause."""
+    return ", ".join("'" + i.replace("'", "''") + "'" for i in ids)
+
+
+def _planned_diary_search(
+    query: str, plan: DiaryPlan, k: int, min_score: float, tables: dict
+) -> list[dict]:
+    """Search the diaries for the question and the plan's phrases, in its dates.
+
+    Each text is searched across the tables, and the rank lists are fused by
+    reciprocal rank.  A hit's ``score`` is still its cosine to the *question*,
+    as everywhere else, so ``min_score`` and the ``all`` merge read one scale;
+    it is low by construction -- the plan found it where the question's cosine
+    did not -- which is why the merge pins these hits like a lexical rescue.
+
+    :param query: The reader's question.
+    :param plan: The plan.
+    :param k: Number of hits to return.
+    :param min_score: Drop hits whose cosine to the question is below this.
+    :param tables: Diary tables to search, already narrowed to the diarist.
+    :returns: Hits, best-first, each with ``planned`` set; empty when nothing
+        lies in the plan's range.
+    """
+    vecs = _embedder.embed_texts([query, *plan.queries])
+    where_by_slug: dict[str, str] = {}
+    for name in tables:
+        where = "kind IN ('chunk', 'section')"
+        if plan.date_from or plan.date_to:
+            ids = _diary_ids_in_range(name, plan.date_from, plan.date_to)
+            if not ids:
+                continue
+            where += f" AND id IN ({_id_list_sql(ids)})"
+        where_by_slug[name] = where
+    if not where_by_slug:
+        return []
+
+    slug_of: dict[str, str] = {}
+    scores: dict[str, float] = {}
+    for vec in vecs:
+        rows: list[tuple[float, str]] = []
+        for name, where in where_by_slug.items():
+            for row in _table_search(tables[name], vec, where, k):
+                slug_of[row["id"]] = name
+                rows.append((float(row.get("_distance", 1.0)), row["id"]))
+        rows.sort()
+        for rank, (_, nid) in enumerate(rows):
+            scores[nid] = scores.get(nid, 0.0) + 1.0 / (_RRF_K + rank)
+    ordered = sorted(scores, key=lambda i: -scores[i])[:k]
+
+    # Score each fused hit by its cosine to the question itself.
+    qvec = vecs[0]
+    row_by_id: dict[str, dict] = {}
+    for name in where_by_slug:
+        mine = [i for i in ordered if slug_of[i] == name]
+        if mine:
+            where = f"id IN ({_id_list_sql(mine)})"
+            for row in _table_search(tables[name], qvec, where, len(mine)):
+                row_by_id[row["id"]] = row
+    hits: list[dict] = []
+    for nid in ordered:
+        if nid in row_by_id:
+            for hit in _rows_to_hits([row_by_id[nid]], slug_of[nid], "KGKind.DIARY", min_score):
+                hit["planned"] = True
+                hits.append(hit)
     return hits
 
 
@@ -1009,6 +1115,19 @@ def handler(job: dict) -> dict:
     if "error" in scope:
         return scope
 
+    active_synth = _synth_for_backend(inp.get("backend", ""))
+    # The diaries answer in period wording, so a question needs the answer
+    # model's help to find them (see diary_plan).  Only when an answer was
+    # asked for: the model is in use then anyway, and the plan adds ~1 s.
+    plan: DiaryPlan | None = None
+    if synthesize and (scope["diary_slug"] or corpus in ("diary", "all")):
+        t0_plan = time.perf_counter()
+        plan = plan_diary_query(active_synth, query, model)
+        print(
+            f"[query] diary plan in {(time.perf_counter() - t0_plan) * 1000:.0f}ms: "
+            f"{plan.date_from}..{plan.date_to} {sorted(plan.slugs)} {list(plan.queries)}"
+        )
+
     t0_search = time.perf_counter()
 
     if scope["diary_slug"]:
@@ -1019,13 +1138,14 @@ def handler(job: dict) -> dict:
             min_score=min_score,
             semantic_floor=semantic_floor,
             slug=scope["diary_slug"],
+            plan=plan,
         )
         _enrich_catalog(hits)
         kgs_queried = 1
     elif corpus == "diary":
         # Diaries only — semantic-first across the DiaryKG vector tables.
         hits = _semantic_search_diaries(
-            query, k=k, min_score=min_score, semantic_floor=semantic_floor
+            query, k=k, min_score=min_score, semantic_floor=semantic_floor, plan=plan
         )
         _enrich_catalog(hits)
         kgs_queried = len(_DIARY_TABLES)
@@ -1062,10 +1182,19 @@ def handler(job: dict) -> dict:
             # every window.  `_semantic_search` reports which ids BM25 rescued;
             # those keep their fused rank and the rest compete on cosine.
             dhits = _semantic_search_diaries(
-                query, k=k, min_score=min_score, semantic_floor=semantic_floor
+                query, k=k, min_score=min_score, semantic_floor=semantic_floor, plan=plan
             )
             _enrich_catalog(dhits)
-            hits = _merge_by_rank(hits, dhits, k, rrf_k=_RRF_K, lexically_rescued=rescued)
+            # A plan that narrowed by date or diarist found its hits where the
+            # question's cosine could not, so they keep their rank like a rescue.
+            pinned = (
+                {h["node_id"] for h in dhits if h.get("planned")}
+                if plan is not None and plan.filtered
+                else set()
+            )
+            hits = _merge_by_rank(
+                hits, dhits, k, rrf_k=_RRF_K, lexically_rescued=rescued, pinned=pinned
+            )
             kgs_queried += len(_DIARY_TABLES)
 
     search_ms = (time.perf_counter() - t0_search) * 1000
@@ -1074,7 +1203,6 @@ def handler(job: dict) -> dict:
     synthesis = None
     synthesis_error: str | None = None
     synthesis_ms: float | None = None
-    active_synth = _synth_for_backend(inp.get("backend", ""))
     if synthesize:
         t0_synth = time.perf_counter()
         # Synthesis is the optional half of the response: the search already
