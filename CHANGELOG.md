@@ -17,6 +17,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   every platform by default. Docker already fetched one.
 - **`docs/INSTALLATION.md` explains a changed oMLX key:** update `docker/.env`
   too, and how to spot a mismatch.
+- **`gutenkg imagine` and the MCP image tools rewrite with the answer
+  model.** The rewrite now goes through the same synthesizer as written
+  answers and the worker: `SYNTH_*`/`VLLM_*` set its server, model and key.
+  Before, it read its own endpoint and model variables and sent no API key.
+
+### Removed
+
+- **`GUTENKG_VLM_ENDPOINT` and `GUTENKG_VLM_MODEL`.** Set `VLLM_ENDPOINT_URL`
+  and `VLLM_MODEL` (or `SYNTH_ENDPOINT` and `SYNTH_MODEL`) instead.
 
 ## [1.45.0] - 2026-12-12
 
