@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A calendar audit of the Pepys parse.** `make audit-diaries` checks that
+  every day from 1 January 1660 to 31 May 1669 has exactly one entry or a
+  recorded reason for having none, that no date repeats or runs backwards,
+  and that no paragraph starting with a day marker was left inside another
+  entry. It writes the audited entry list (date, source line, content hash)
+  to `entries.audit.tsv` beside the diary, and `tests/test_diary_audit.py`
+  fails when the parse no longer matches it. Run against the old parser,
+  the audit reports 53 unexplained gaps and 50 missed day markers.
+
 ### Fixed
 
 - **50 Pepys entries were merged into the day before.** The parser missed
