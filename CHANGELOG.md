@@ -21,6 +21,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **diary-kg 0.106.1** (lock, Dockerfile and floor). Its text-diary indices no
+  longer embed each entry's front matter and topics line, so the first chunk
+  of every entry is searchable again. Rebuild the diary indices to pick it up.
 - The `gutenkg` Claude Code skill moved to `plugin/skills/gutenkg/`.
   `.claude/skills/gutenkg` is now a symlink to it.
 - **`make pull-worker-image RUNTIME=apple` downloads half as much,** about 3 GB.
