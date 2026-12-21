@@ -35,6 +35,7 @@ def merge_by_rank(
     rrf_k: int,
     lexically_rescued: frozenset[str] | set[str] = frozenset(),
     rescue_tolerance: float = RESCUE_TOLERANCE,
+    pinned: frozenset[str] | set[str] = frozenset(),
 ) -> list[dict]:
     """Fold two already-ranked hit lists into one.
 
@@ -74,6 +75,10 @@ def merge_by_rank(
     :param lexically_rescued: Node IDs BM25 found outside the dense top ``k``.
     :param rescue_tolerance: How far below the field's best a rescue may score
         and still be pinned; see :data:`RESCUE_TOLERANCE`.
+    :param pinned: Node IDs that keep their fused rank whatever their score:
+        diary hits a date or diarist filter found, whose cosine to the question
+        is low by construction (the Great Fire entries score 0.43-0.64 against
+        books near 0.7, beyond any tolerance).
     :returns: The merged ranking, best-first.
     """
     scores: dict[str, float] = {}
@@ -87,7 +92,7 @@ def merge_by_rank(
     # `sorted` is stable, so equal scores keep insertion order.
     fused = sorted(scores, key=lambda i: -scores[i])
 
-    if not lexically_rescued:
+    if not lexically_rescued and not pinned:
         return [hit_by_id[i] for i in fused[:k]]
 
     def score(node_id: str) -> float:
@@ -97,6 +102,7 @@ def merge_by_rank(
     # lower -- so this is the field's best dense score without plumbing.
     best = max((score(i) for i in fused), default=0.0)
     protected = {i for i in lexically_rescued if score(i) >= best - rescue_tolerance}
+    protected |= {i for i in pinned if i in hit_by_id}
 
     # Stable, so ties keep fused order: this only reorders where cosine
     # actually separates two hits.

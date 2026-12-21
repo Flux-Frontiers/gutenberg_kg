@@ -48,8 +48,6 @@ def _parse_size(size: str | None) -> tuple[int, int] | None:
     return width, height
 
 
-_DEFAULT_VLM_BASE_URL = "http://localhost:8080/v1"
-
 #: Endpoints probed when nothing is configured, in preference order — the two
 #: ports `make up` actually binds: FLUX/mflux on 8090, SDXL-Lightning on 8091.
 #: Which one is running depends on the host, and the Makefile already picks
@@ -85,55 +83,38 @@ def discover_image_endpoint(
     return _discover(candidates, timeout)
 
 
+#: The repo's VLLM_MODEL default (scripts/check_pins.py keeps them equal), used
+#: when neither SYNTH_MODEL nor VLLM_MODEL is set: kg_utils' own fallback is a
+#: 4B that cannot follow the rewrite prompt's accuracy rules.
 _DEFAULT_VLM_MODEL = "Qwen3-8B-MLX-4bit"
 
 
 def vlm_rewrite(
     corpus_text: str,
     *,
-    base_url: str | None = None,
     model: str | None = None,
 ) -> tuple[str, str | None]:
-    """Rewrite corpus prose into a visual image-generation prompt via a local VLM.
+    """Rewrite corpus prose into a visual image-generation prompt.
+
+    Uses the same synthesizer as written answers and the worker's ``rewrite``
+    op (kg_utils, configured by ``SYNTH_*``/``VLLM_*``), so the CLI, the MCP
+    server and the worker all reach the same server with the same key.
 
     :param corpus_text: Historical text to rewrite as a visual scene description.
-    :param base_url: OpenAI-compatible endpoint URL. Falls back to GUTENKG_VLM_ENDPOINT
-                     or http://localhost:8080/v1.
-    :param model: Model ID. Falls back to GUTENKG_VLM_MODEL or _DEFAULT_VLM_MODEL.
-    :returns: (prompt, error) — prompt is the rewritten text (or corpus_text on failure);
-              error is None on success or a short message describing the failure.
+    :param model: Model ID. Falls back to SYNTH_MODEL, VLLM_MODEL, then
+                  _DEFAULT_VLM_MODEL.
+    :returns: (prompt, error) -- prompt is the rewritten text (or corpus_text on
+              failure); error is None on success or a short message describing
+              the failure.
     """
-    import re
-
     # Imported here, not at module level, so importing this module stays cheap.
-    # One prompt for every rewrite path: the worker's, this CLI/MCP one,
-    # and the app's Swift mirror (test_synthesis_parity.py).
-    from gutenberg_kg.synthesis_prompts import IMAGE_REWRITE_SYSTEM
+    from kg_utils.synthesis import text_synthesizer_from_env
 
+    mdl = (
+        model or os.environ.get("SYNTH_MODEL") or os.environ.get("VLLM_MODEL") or _DEFAULT_VLM_MODEL
+    )
     try:
-        from openai import OpenAI
-    except ImportError:
-        return corpus_text, "openai package not installed"
-
-    url = base_url or os.environ.get("GUTENKG_VLM_ENDPOINT", _DEFAULT_VLM_BASE_URL)
-    mdl = model or os.environ.get("GUTENKG_VLM_MODEL", _DEFAULT_VLM_MODEL)
-
-    try:
-        client = OpenAI(base_url=url, api_key="not-needed")
-        response = client.chat.completions.create(
-            model=mdl,
-            messages=[
-                {"role": "system", "content": IMAGE_REWRITE_SYSTEM},
-                {"role": "user", "content": corpus_text},
-            ],
-            max_tokens=300,
-            temperature=0.7,
-            extra_body={"think": False, "chat_template_kwargs": {"enable_thinking": False}},
-        )
-        raw = (response.choices[0].message.content or "").strip()
-        # Strip any <think>…</think> blocks the model emitted despite being asked not to.
-        cleaned = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
-        return (cleaned or corpus_text), None
+        return text_synthesizer_from_env().rewrite_for_image(corpus_text, model=mdl)
     except Exception as exc:  # noqa: BLE001
         return corpus_text, str(exc)
 

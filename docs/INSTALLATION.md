@@ -221,12 +221,17 @@ Silicon and on x86 Linux or Windows, under Docker or Apple `container`
 and keys come from `docker/.env` when the container starts. Use another
 registry with `REGISTRY_IMAGE=...`.
 
+The download is about 3 GB, most of it the corpus bundle. Both runtimes fetch
+only the platform this machine runs. With Apple's tool the Makefile asks for
+that: a plain `container image pull` fetches both platforms, about 6 GB.
+
 #### Publishing the worker image (maintainers)
 
 `make publish-worker-image` builds every platform in `PLATFORMS` (default
 `linux/amd64,linux/arm64`) and pushes one image index to `REGISTRY_IMAGE`. The
-image carries the whole corpus bundle, several GB per platform; the bundle
-layer is the same bytes on both, so the registry stores it once.
+image carries the whole corpus bundle, about 2.2 GB compressed per platform.
+The two bundle layers hold the same files but differ in bytes, so the registry
+stores both.
 
 Publish with Docker:
 
@@ -419,6 +424,17 @@ sk-...`) to both `~/.omlx/settings.json` and `docker/.env`; quit oMLX first,
 since the app can write its settings back on exit. Restart the worker
 (`make down && make up`) after changing `docker/.env`.
 
+**Changing the key in the oMLX app changes only oMLX's copy.** Put the same key
+in `docker/.env` and restart the worker, or every answer fails with 401.
+Search keeps working, `make check-models` still says `ok` (it does not test the
+key), and the reply's `synthesis_error` suggests a memory problem. The worker's
+log has the real reason:
+
+```bash
+docker logs gutenberg-worker 2>&1 | rg "Invalid API key"      # Docker
+container logs gutenberg-worker 2>&1 | rg "Invalid API key"   # Apple
+```
+
 #### Choosing a model
 
 [Models](MODELS.md) lists every model the project uses. The quickest way to set
@@ -457,7 +473,9 @@ does not change them. The tiers are in `scripts/model_tiers.json`:
 
 `VLLM_MODEL` does two jobs: it writes answers, and it rewrites passages into
 image prompts before FLUX renders them. A request can name another model
-(the `model` field), but everything else uses this one. The default,
+(the `model` field); the Knowledge Press app and the chat UI send the
+model they answer with to the rewrite too. Everything else, including
+`gutenkg imagine` and the MCP image tools, uses this one. The default,
 `Qwen3-8B-MLX-4bit`, fits any Apple Silicon Mac. On a Mac with
 more memory, a larger model gives more faithful answers and pictures.
 
@@ -787,12 +805,10 @@ Backend is chosen by `IMAGE_BACKEND` inside the worker, set from `WORKER_IMAGE_B
 
 ### `gutenkg imagine` CLI (local Apple Silicon path)
 
-The local `gutenkg imagine` command (outside Docker) reads its own `GUTENKG_*` variables for the VLM rewrite + FLUX generation pipeline:
+The local `gutenkg imagine` command (outside Docker) and the MCP image tools rewrite the passage with the same server, model and key as written answers: the `SYNTH_*` and `VLLM_*` variables above. With neither `SYNTH_MODEL` nor `VLLM_MODEL` set, the rewrite uses `Qwen3-8B-MLX-4bit`. When oMLX checks API keys, set `VLLM_API_KEY` in the shell that runs the command. The image step reads its own `GUTENKG_*` variables:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GUTENKG_VLM_ENDPOINT` | `http://localhost:8080/v1` | oMLX endpoint for the VLM prose→scene rewrite. |
-| `GUTENKG_VLM_MODEL` | `Qwen3-8B-MLX-4bit` | VLM model ID. |
 | `GUTENKG_IMAGE_ENDPOINT` | *(empty: probe ports 8090, 8091)* | Image server to call. The CLI and the MCP tools never generate in-process; with no server answering they stop with "No image server found". |
 | `GUTENKG_IMAGE_STEPS` | `4` | Inference steps sent with each request. |
 | `GUTENKG_IMAGE_SIZE` | `1536x1024` | Image size sent with each request. |
@@ -826,7 +842,7 @@ To keep the FLUX server running on a Mac, run `make image-server` once to build 
 |---|---|
 | `docker compose` not found | Install Docker Compose v2 (bundled with recent Docker Desktop / Engine). The legacy `docker-compose` v1 is not used. |
 | `make build` fails on `COPY bundles/gutenberg-all/` | Run `make build-corpus` first — the bundle must exist before the image build. |
-| Synthesis returns errors / empty | Confirm your LLM server is running and `VLLM_ENDPOINT_URL` / `OLLAMA_ENDPOINT` in `docker/.env` is reachable from the container. |
+| Synthesis returns errors / empty | Check the worker's log for `Invalid API key` first (see the 401 row below). Then confirm your LLM server is running and `VLLM_ENDPOINT_URL` / `OLLAMA_ENDPOINT` in `docker/.env` is reachable from the container. |
 | Worker can't reach host LLM | Use `host.docker.internal`, not `localhost`, in the endpoint URLs. The compose file adds the required `extra_hosts` entry. |
 | Slow first query in Docker | The embedding model is pre-downloaded at build time and runs offline (`HF_HUB_OFFLINE=1`); the first request still warms the model into memory. |
 | Image generation unavailable on Linux/Windows | FLUX.2-Klein / MLX image generation is Apple-Silicon-only. Use SDXL-Lightning (`make sdxl-server`) or OpenAI (`WORKER_IMAGE_BACKEND=openai`). |

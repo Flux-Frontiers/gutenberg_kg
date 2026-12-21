@@ -575,9 +575,11 @@ publish-worker-image: check-pins setup
 # new machine can skip build-corpus and build. The old local tag is removed
 # first: `container image tag` adds a second entry under the same name rather
 # than moving it, and the name kept resolving to the old local build.
+# --platform: without it `container image pull` fetches every platform, amd64
+# too. `container` needs Apple Silicon, so arm64 is the one that runs.
 pull-worker-image: setup
 	@$(resolve_spec) \
-	container image pull $(REGISTRY_IMAGE):$$IMAGE_TAG && \
+	container image pull --platform linux/arm64 $(REGISTRY_IMAGE):$$IMAGE_TAG && \
 	{ container image rm $(IMAGE):$$IMAGE_TAG >/dev/null 2>&1 || true; } && \
 	container image tag $(REGISTRY_IMAGE):$$IMAGE_TAG $(IMAGE):$$IMAGE_TAG && \
 	echo "Pulled $(REGISTRY_IMAGE):$$IMAGE_TAG as $(IMAGE):$$IMAGE_TAG"
