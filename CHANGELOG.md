@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pepys entries dated "22d." or "3d." get their own day.** Pepys writes
+  2d, 3d, 22d and 23d for 2nd, 3rd, 22nd and 23rd, and the parser did not
+  read that form, so each of those entries was merged into the day before.
+  40 entries were affected, among them the coronation of Charles II (22 and
+  23 April 1661), which was filed under the 21st. The form is read only at
+  the start of a paragraph, so a line that begins with a price such as
+  "6d." still belongs to the entry it is in. The diaries index must be
+  rebuilt for the fix to take effect.
+
 ## [1.46.0] - 2026-12-21
 
 ### Added

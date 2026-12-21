@@ -107,6 +107,43 @@ def test_pepys_plain_continuation_still_matches(tmp_path):
     assert [e.timestamp for e in entries] == [datetime(1660, 1, 1), datetime(1660, 1, 2)]
 
 
+def test_pepys_old_style_ordinals_open_entries(tmp_path):
+    """Pepys writes ``2d.``, ``3d.``, ``22d.`` and ``23d.`` for 2nd and 3rd.
+
+    Regression: only ``st|nd|rd|th`` opened a continuation, so the coronation
+    days (22d and 23d April 1661) were filed under the 21st.
+    """
+    md = _write(
+        tmp_path,
+        "APRIL 1661\n\n"
+        "21st (Lord's day). In the morning we were troubled to hear it rain.\n\n"
+        "22d. KING'S GOING FROM YE TOWER TO WHITE HALL.\n\n"
+        "Up early and made myself as fine as I could.\n\n"
+        "23d. About 4 I rose and got to the Abbey.\n\n"
+        "2d (Lord's day). To church in the morning.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert [e.timestamp.day for e in entries] == [21, 22, 23, 2]
+    assert entries[1].content.startswith("KING'S GOING")
+    assert "made myself as fine" in entries[1].content
+    assert entries[2].content.startswith("About 4 I rose")
+    assert entries[3].content.startswith("To church")
+
+
+def test_pepys_pence_at_line_start_is_not_a_date(tmp_path):
+    """A wrapped line starting with pence (``6d.``, ``2d.``) continues the entry."""
+    md = _write(
+        tmp_path,
+        "APRIL 1661\n\n"
+        "21st. Paid the gardener 2s.\n"
+        "6d., and so to bed. My boy had\n"
+        "2d. change for each.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert len(entries) == 1
+    assert "change for each" in entries[0].content
+
+
 @pytest.mark.parametrize(
     "header,expected_year",
     [
