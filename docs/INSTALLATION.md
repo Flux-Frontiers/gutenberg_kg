@@ -473,7 +473,9 @@ does not change them. The tiers are in `scripts/model_tiers.json`:
 
 `VLLM_MODEL` does two jobs: it writes answers, and it rewrites passages into
 image prompts before FLUX renders them. A request can name another model
-(the `model` field), but everything else uses this one. The default,
+(the `model` field); the Knowledge Press app and the chat UI send the
+model they answer with to the rewrite too. Everything else, including
+`gutenkg imagine` and the MCP image tools, uses this one. The default,
 `Qwen3-8B-MLX-4bit`, fits any Apple Silicon Mac. On a Mac with
 more memory, a larger model gives more faithful answers and pictures.
 
@@ -803,12 +805,10 @@ Backend is chosen by `IMAGE_BACKEND` inside the worker, set from `WORKER_IMAGE_B
 
 ### `gutenkg imagine` CLI (local Apple Silicon path)
 
-The local `gutenkg imagine` command (outside Docker) reads its own `GUTENKG_*` variables for the VLM rewrite + FLUX generation pipeline:
+The local `gutenkg imagine` command (outside Docker) and the MCP image tools rewrite the passage with the same server, model and key as written answers: the `SYNTH_*` and `VLLM_*` variables above. With neither `SYNTH_MODEL` nor `VLLM_MODEL` set, the rewrite uses `Qwen3-8B-MLX-4bit`. When oMLX checks API keys, set `VLLM_API_KEY` in the shell that runs the command. The image step reads its own `GUTENKG_*` variables:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GUTENKG_VLM_ENDPOINT` | `http://localhost:8080/v1` | oMLX endpoint for the VLM prose→scene rewrite. |
-| `GUTENKG_VLM_MODEL` | `Qwen3-8B-MLX-4bit` | VLM model ID. |
 | `GUTENKG_IMAGE_ENDPOINT` | *(empty: probe ports 8090, 8091)* | Image server to call. The CLI and the MCP tools never generate in-process; with no server answering they stop with "No image server found". |
 | `GUTENKG_IMAGE_STEPS` | `4` | Inference steps sent with each request. |
 | `GUTENKG_IMAGE_SIZE` | `1536x1024` | Image size sent with each request. |
