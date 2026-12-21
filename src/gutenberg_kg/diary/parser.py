@@ -95,12 +95,35 @@ _ABBR_DATE_RE = re.compile(
 )
 
 # Pepys: continuation entry "2nd." or "11th (Lord's day)."
+# The text also has "27th:" (7 times), "31st Office day." with no punctuation
+# (2) and "21 st." (1). A bare space must be followed by a word and a space,
+# so quoted play lines such as "2nd Doorkeeper." stay in the entry.
 _CONT_DATE_RE = re.compile(
-    r"^(\d{1,2})(?:st|nd|rd|th)"
+    r"^(\d{1,2}) ?(?:st|nd|rd|th)"
+    r"(?:[.,:]\s*|\s+(?=\()|\s+(?=[A-Z][a-z]*\s))"
+    r"(?:\([^)]*\))?[.,]?\s*(.*)",
+    re.DOTALL,
+)
+
+# Pepys: old-style ordinal "22d." / "3d (Lord's day)." for 2nd, 3rd, 22nd, 23rd.
+# "2d." and "6d." are also pence, and a wrapped line can start with a price, so
+# this opens an entry only at the start of a paragraph (see PepysParser).
+_OLD_CONT_DATE_RE = re.compile(
+    r"^(2|3|22|23)d"
     r"(?:[.,]\s*|\s+(?=\())"
     r"(?:\([^)]*\))?[.,]?\s*(.*)",
     re.DOTALL,
 )
+
+# Pepys: days the Gutenberg text misnumbers, found by checking parsed days
+# against the calendar. Each is the day after its neighbor and repeats an
+# earlier day number. Keyed by (year, month, printed day, opening words) so a
+# change elsewhere in the text cannot misfire it.
+_PEPYS_DAY_CORRECTIONS: dict[tuple[int, int, int, str], int] = {
+    (1661, 11, 4, "At the office all the morning. At noon I went by appointment"): 14,
+    (1662, 5, 10, "Sir W. Pen and I did a little business at the office"): 20,
+    (1664, 12, 5, "Up, and in Sir W. Batten"): 6,
+}
 
 # Evelyn: day-first with inline year "29th December, 1659." / "3d February, 1660."
 # Note: Evelyn uses "3d" / "22d" for rd — included in suffix alternation.
@@ -230,9 +253,11 @@ class BaseDiaryParser(ABC):
             return ParsedEntry(timestamp=ts, content=content, source_line=current_start)
 
         bracket_depth = 0
+        after_blank = True
 
         for lineno, raw_line in enumerate(lines, start=1):
             line = raw_line.strip()
+            paragraph_start, after_blank = after_blank, not line
 
             if not line:
                 bracket_depth = 0
@@ -266,7 +291,9 @@ class BaseDiaryParser(ABC):
 
             # Date matching
             if depth_at_start == 0:
-                result = self._match_date(line, current_month, current_year)
+                result = self._match_date(
+                    line, current_month, current_year, paragraph_start=paragraph_start
+                )
                 if result is not None:
                     day, month, year, rest = result
                     entry = _flush()
@@ -294,9 +321,12 @@ class BaseDiaryParser(ABC):
 
     @abstractmethod
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
-        """Return ``(day, month, year, rest)`` if *line* opens a dated entry."""
+        """Return ``(day, month, year, rest)`` if *line* opens a dated entry.
+
+        :param paragraph_start: True when the line follows a blank line.
+        """
 
 
 # ---------------------------------------------------------------------------
@@ -319,7 +349,7 @@ class PepysParser(BaseDiaryParser):
         return month, _resolve_dual_year(m.group(2), m.group(3))
 
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
         m = _FULL_DATE_RE.match(line)
         if m:
@@ -335,8 +365,18 @@ class PepysParser(BaseDiaryParser):
             m = _CONT_DATE_RE.match(line)
             if m:
                 day = int(m.group(1))
+                rest = m.group(2) or ""
+                for (year, month, printed, opening), fixed in _PEPYS_DAY_CORRECTIONS.items():
+                    if (current_year, current_month, day) == (year, month, printed) and (
+                        rest.startswith(opening)
+                    ):
+                        day = fixed
                 if 1 <= day <= 31:
-                    return day, current_month, current_year, m.group(2) or ""
+                    return day, current_month, current_year, rest
+            if paragraph_start:
+                m = _OLD_CONT_DATE_RE.match(line)
+                if m:
+                    return int(m.group(1)), current_month, current_year, m.group(2) or ""
 
         return None
 
@@ -352,7 +392,7 @@ class EvelynParser(BaseDiaryParser):
         return None
 
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
         m = _DAY_FIRST_RE.match(line)
         if not m:
@@ -377,7 +417,7 @@ class BoswellParser(BaseDiaryParser):
         return None
 
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
         m = _WEEKDAY_RE.match(line)
         if not m:

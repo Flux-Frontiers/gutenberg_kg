@@ -107,6 +107,88 @@ def test_pepys_plain_continuation_still_matches(tmp_path):
     assert [e.timestamp for e in entries] == [datetime(1660, 1, 1), datetime(1660, 1, 2)]
 
 
+def test_pepys_old_style_ordinals_open_entries(tmp_path):
+    """Pepys writes ``2d.``, ``3d.``, ``22d.`` and ``23d.`` for 2nd and 3rd.
+
+    Regression: only ``st|nd|rd|th`` opened a continuation, so the coronation
+    days (22d and 23d April 1661) were filed under the 21st.
+    """
+    md = _write(
+        tmp_path,
+        "APRIL 1661\n\n"
+        "21st (Lord's day). In the morning we were troubled to hear it rain.\n\n"
+        "22d. KING'S GOING FROM YE TOWER TO WHITE HALL.\n\n"
+        "Up early and made myself as fine as I could.\n\n"
+        "23d. About 4 I rose and got to the Abbey.\n\n"
+        "2d (Lord's day). To church in the morning.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert [e.timestamp.day for e in entries] == [21, 22, 23, 2]
+    assert entries[1].content.startswith("KING'S GOING")
+    assert "made myself as fine" in entries[1].content
+    assert entries[2].content.startswith("About 4 I rose")
+    assert entries[3].content.startswith("To church")
+
+
+@pytest.mark.parametrize(
+    "marker",
+    ["27th: The last night", "31st Office day. The last night", "21 st. The last night"],
+)
+def test_pepys_loose_continuation_markers(tmp_path, marker):
+    """A colon, no punctuation, or a stray space after the day still opens it."""
+    md = _write(
+        tmp_path,
+        "JULY 1660\n\n"
+        "1st. The first day of the month passed quietly at home.\n\n"
+        f"{marker} Sir W. Batten came to his house.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert len(entries) == 2
+    assert entries[1].timestamp.day == int(marker[:2])
+    assert entries[1].content.endswith("came to his house.")
+
+
+def test_pepys_play_dialogue_is_not_a_date(tmp_path):
+    """Quoted play lines such as ``2nd Doorkeeper.`` do not open entries."""
+    md = _write(
+        tmp_path,
+        "JULY 1660\n\n"
+        "1st. To the playhouse, where a scene went thus:\n\n"
+        "2nd Doorkeeper.  Will you pay me, sir?\n\n"
+        "4th Man.  No; I don't intend to stay.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert len(entries) == 1
+    assert "intend to stay" in entries[0].content
+
+
+def test_pepys_misnumbered_day_is_corrected(tmp_path):
+    """The text prints "4th." for 14 November 1661; only that entry moves."""
+    md = _write(
+        tmp_path,
+        "NOVEMBER 1661\n\n"
+        "4th. To the office, and so home to dinner and to bed.\n\n"
+        "13th. By appointment, we all went this morning to wait upon the Duke.\n\n"
+        "4th. At the office all the morning. At noon I went by appointment to the Sun.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert [e.timestamp.day for e in entries] == [4, 13, 14]
+
+
+def test_pepys_pence_at_line_start_is_not_a_date(tmp_path):
+    """A wrapped line starting with pence (``6d.``, ``2d.``) continues the entry."""
+    md = _write(
+        tmp_path,
+        "APRIL 1661\n\n"
+        "21st. Paid the gardener 2s.\n"
+        "6d., and so to bed. My boy had\n"
+        "2d. change for each.\n",
+    )
+    entries = list(PepysParser().parse(md))
+    assert len(entries) == 1
+    assert "change for each" in entries[0].content
+
+
 @pytest.mark.parametrize(
     "header,expected_year",
     [

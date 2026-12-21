@@ -271,7 +271,7 @@ endif
 # `gutenkg` on PATH. Override with e.g. `make GUTENKG=gutenkg build-corpus`.
 GUTENKG     ?= poetry run gutenkg
 
-.PHONY: bootstrap init spacy-model chunk-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all scan-image prune kill down-all runtime-guard publish-worker-image pull-worker-image models check-models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
+.PHONY: bootstrap init spacy-model chunk-diaries audit-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all scan-image prune kill down-all runtime-guard publish-worker-image pull-worker-image models check-models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
 
 # One-command install for a fresh clone. Uses the system python3, not Poetry,
 # because it has to run before Poetry or the venv exist. Flags map to variables
@@ -300,6 +300,12 @@ spacy-model:
 # ~24 min build-corpus run.
 chunk-diaries: spacy-model
 	$(GUTENKG) chunk-diaries --force
+
+# Check the Pepys parse against the calendar and rewrite the committed entry
+# list (corpus/diaries/.../entries.audit.tsv). Run after a deliberate parser
+# change; tests/test_diary_audit.py fails until the list matches.
+audit-diaries:
+	poetry run python -m gutenberg_kg.diary.audit --write
 
 build-diaries: chunk-diaries
 	$(GUTENKG) build-diaries --force

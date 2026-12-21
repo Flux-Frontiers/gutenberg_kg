@@ -8,6 +8,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A calendar audit of the Pepys parse.** `make audit-diaries` checks that
+  every day from 1 January 1660 to 31 May 1669 has exactly one entry or a
+  recorded reason for having none, that no date repeats or runs backwards,
+  and that no paragraph starting with a day marker was left inside another
+  entry. It writes the audited entry list (date, source line, content hash)
+  to `entries.audit.tsv` beside the diary, and `tests/test_diary_audit.py`
+  fails when the parse no longer matches it. Run against the old parser,
+  the audit reports 53 unexplained gaps and 50 missed day markers.
+
+### Fixed
+
+- **50 Pepys entries were merged into the day before.** The parser missed
+  four ways the text marks a day: Pepys's own 2d, 3d, 22d and 23d (40
+  entries), a colon ("27th:", 7), no punctuation ("31st Office day.", 2)
+  and a stray space ("21 st.", 1). Among them was the coronation of Charles
+  II (22 and 23 April 1661), filed under the 21st. Pepys now parses to
+  3,411 entries for the 3,439 days from 1 January 1660 to 31 May 1669; the
+  rest are days he covered in one entry, a 13-day gap in October 1668, days
+  with no entry. Three days the text misnumbers ("4th." for 14 November
+  1661, "10th." for 20 May 1662, a second "5th." for 6 December 1664) are
+  corrected from a short list keyed by their opening words. "2d" and "6d" are also
+  pence, so the old form counts only at the start of a paragraph. The
+  diaries index must be rebuilt for the fix to take effect.
+
 ## [1.46.0] - 2026-12-21
 
 ### Added
