@@ -86,6 +86,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gutenberg_kg.author_voices import VOICES_PATH, read_voices, voice_for
+from gutenberg_kg.pack_coverage import MAX_GAP_CHARS, check_packs
 from gutenberg_kg.serve.fusion import RESCUE_TOLERANCE, merge_by_rank
 
 __all__ = [
@@ -1912,6 +1913,7 @@ class ExportReport:
     packs: list[PackStats] = field(default_factory=list)
     golden: dict | None = None
     verification: dict | None = None
+    text_coverage: dict | None = None
     elapsed_s: float = 0.0
 
     @property
@@ -2058,6 +2060,24 @@ def export_swift(options: ExportOptions, *, progress=None) -> ExportReport:
             progress=say,
         )
 
+    if options.verify:
+        say("checking that the packs hold all of their source text")
+        coverage = check_packs(out, CORPUS_ROOT)
+        report.text_coverage = coverage.summary()
+        gaps_path = out / "text_gaps.tsv"
+        # A list left by an earlier failed export would describe other packs.
+        gaps_path.unlink(missing_ok=True)
+        if not coverage.ok:
+            gaps_path.write_text(
+                "source\twhere\tchars\ttext\n"
+                + "".join(f"{g.source}\t{g.where}\t{g.chars}\t{g.text}\n" for g in coverage.gaps),
+                encoding="utf-8",
+            )
+            raise ExportError(
+                f"the packs lose source text: {len(coverage.gaps)} gaps of "
+                f"{MAX_GAP_CHARS}+ characters, listed in {gaps_path}"
+            )
+
     report.elapsed_s = time.perf_counter() - started
     (out / "manifest.json").write_text(
         json.dumps(_manifest(report, bundle, options), indent=2, ensure_ascii=False),
@@ -2132,5 +2152,6 @@ def _manifest(report: ExportReport, bundle: BundlePaths, options: ExportOptions)
         "total_bytes": report.total_bytes,
         "golden": "golden.json" if report.golden else None,
         "verification": report.verification,
+        "text_coverage": report.text_coverage,
         "elapsed_s": round(report.elapsed_s, 1),
     }

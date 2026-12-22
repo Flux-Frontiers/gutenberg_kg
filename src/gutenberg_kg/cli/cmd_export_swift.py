@@ -79,7 +79,7 @@ def _human(size: int) -> str:
 @click.option(
     "--verify",
     is_flag=True,
-    help="Measure the packs' recall against exact fp32 ground truth.",
+    help="Measure the packs' recall against exact fp32 ground truth, and fail if the packs lose source text.",
 )
 @click.option("--force", is_flag=True, help="Overwrite a non-empty output directory.")
 @click.option(
