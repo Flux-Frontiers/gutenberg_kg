@@ -293,17 +293,24 @@ chunks and stops with an error when the corpus is missing.
 
 ```bash
 gutenkg export-swift                      # → bundles/gutenberg-all/swift/
-gutenkg export-swift --verify             # report int8 recall while building
+gutenkg export-swift --verify             # report int8 recall; fail if a pack loses source text
 gutenkg export-swift --dtype float        # exact vectors, ~3x larger
 gutenkg export-swift --no-vectors --no-golden   # fast schema-only pass
 gutenkg export-swift --book "Pride and Prejudice" --out bundles/demo/swift --force
 gutenkg export-swift --spec bundles/specs/philosophy-starter.toml --verify
+make export-swift                         # the full corpus, with --verify
 ```
 
 Produces `core.pack`, `gutenberg.pack` + `gutenberg.vectors`, `diaries.pack` +
 `diaries.vectors`, a `manifest.json`, and a `golden.json` parity file. Only
 chunk and section nodes are carried over — the query path reads nothing else —
 so a 5.7 GB bundle lands under 1 GB.
+
+With `--verify`, the export also checks that every book and every parsed
+diary entry is in the packs. A missing piece of 10 or more characters fails
+it and is listed in `text_gaps.tsv`; do not stage packs from a failed export.
+Before that, `make audit-diaries` checks each diary's parse (dates, entry
+counts, `entries.audit.tsv`) and that its chunks keep every entry's text.
 
 `--book`/`--genre`/`--spec` filter which books' passages and vectors are
 carried over — a demo of one book does not need the other 252 books' worth
