@@ -11,10 +11,10 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg" alt="Python"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-Elastic--2.0-lightgrey.svg" alt="Code License"/></a>
   <a href="https://www.gutenberg.org/"><img src="https://img.shields.io/badge/texts-Public%20Domain-green.svg" alt="Texts License"/></a>
-  <img src="https://img.shields.io/badge/version-1.46.0-blue.svg" alt="Version"/>
+  <img src="https://img.shields.io/badge/version-1.46.1-blue.svg" alt="Version"/>
   <img src="https://img.shields.io/badge/corpus-265%20books-orange.svg" alt="Corpus"/>
   <img src="https://img.shields.io/badge/nodes-1.4M-green.svg" alt="Nodes"/>
-  <img src="https://img.shields.io/badge/edges-5.4M-green.svg" alt="Edges"/>
+  <img src="https://img.shields.io/badge/edges-5.5M-green.svg" alt="Edges"/>
   <a href="https://doi.org/10.5281/zenodo.20045389"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20045389-blue.svg" alt="DOI"/></a>
 </p>
 
@@ -114,7 +114,7 @@ No panel? Nothing is lost. A quilt is an ordinary PNG and the trees above render
 - **Run locally.** The query layer is a SQLite graph plus vector index, so retrieval needs no LLM or remote service.
 - **Grow the library reproducibly.** The `gutenkg` CLI downloads, cleans, structures, indexes, and registers new texts from Project Gutenberg, Internet Archive, or local Markdown/text files.
 
-Under the hood, each work becomes a [DocKG](https://github.com/Flux-Frontiers/doc_kg) knowledge graph; diary material uses [DiaryKG](https://github.com/Flux-Frontiers/diary_kg). [KGRAG](https://github.com/Flux-Frontiers/KGRAG) federates those graphs into genre and corpus-wide search.
+Under the hood, each work becomes a [DocKG](https://github.com/Flux-Frontiers/doc_kg) knowledge graph; diary material uses [DiaryKG](https://github.com/Flux-Frontiers/diary_kg), with each diary's parse audited (`make audit-diaries`). [KGRAG](https://github.com/Flux-Frontiers/KGRAG) federates those graphs into genre and corpus-wide search. The app's packs come from `make export-swift`, which fails if they lose any of the books' or diaries' text.
 
 ## Choose a path
 
@@ -221,10 +221,10 @@ The complete workflows—including catalogs, genre management, provenance, and r
 | Travel | 6 | 57,125 | 197,025 |
 | German Literature | 5 | 15,691 | 48,659 |
 | World Literature | 4 | 18,541 | 66,008 |
-| Diaries | 4 | 78,030 | 377,322 |
+| Diaries | 4 | 89,858 | 447,581 |
 | Shakespeare | 4 | 6,271 | 20,974 |
 | Spanish Literature | 1 | 11,431 | 52,843 |
-| **Total** | **265** | **1,380,502** | **5,399,413** |
+| **Total** | **265** | **1,392,330** | **5,469,672** |
 <!-- END corpus-table -->
 
 </details>
@@ -272,7 +272,7 @@ If you use GutenbergKG in research, use GitHub’s **Cite this repository** butt
   author       = {Suchanek, Eric G.},
   title        = {{GutenbergKG}: The Knowledge Press},
   year         = {2026},
-  version      = {1.46.0},
+  version      = {1.46.1},
   publisher    = {Flux-Frontiers},
   doi          = {10.5281/zenodo.20045389},
   url          = {https://github.com/Flux-Frontiers/gutenberg_kg}

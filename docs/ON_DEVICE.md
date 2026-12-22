@@ -83,6 +83,16 @@ for int8** on the real 361 K-vector subset, against 0.825 for the production
 LanceDB IvfFlat index — so the packs are not a mobile compromise. Below 0.9,
 the command says so and points at `--dtype float`.
 
+`--verify` also checks that the packs hold all of their source text. Every
+parsed diary entry must be covered by the passages dated that day, and every
+book by the source slices its passages point at (heading lines aside; the
+KJV Bible verse by verse). A gap of 10 or more characters with a letter or
+digit in it fails the export and is listed in `text_gaps.tsv` beside the
+packs. Shorter gaps are the fragments diary-kg drops ("To bed.") and stray
+closing quote marks. The kept share is recorded under `text_coverage` in
+`manifest.json`. A failed check leaves the new packs beside the previous
+`manifest.json`, so do not stage them; fix the gaps and export again.
+
 ## Why the vectors sit beside the pack
 
 The vectors are a sidecar file, not a table. That is a deliberate reversal of

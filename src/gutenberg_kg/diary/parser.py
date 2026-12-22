@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -95,20 +95,56 @@ _ABBR_DATE_RE = re.compile(
 )
 
 # Pepys: continuation entry "2nd." or "11th (Lord's day)."
+# The text also has "27th:" (7 times), "31st Office day." with no punctuation
+# (2) and "21 st." (1). A bare space must be followed by a word and a space,
+# so quoted play lines such as "2nd Doorkeeper." stay in the entry.
 _CONT_DATE_RE = re.compile(
-    r"^(\d{1,2})(?:st|nd|rd|th)"
+    r"^(\d{1,2}) ?(?:st|nd|rd|th)"
+    r"(?:[.,:]\s*|\s+(?=\()|\s+(?=[A-Z][a-z]*\s))"
+    r"(?:\([^)]*\))?[.,]?\s*(.*)",
+    re.DOTALL,
+)
+
+# Pepys: old-style ordinal "22d." / "3d (Lord's day)." for 2nd, 3rd, 22nd, 23rd.
+# "2d." and "6d." are also pence, and a wrapped line can start with a price, so
+# this opens an entry only at the start of a paragraph (see PepysParser).
+_OLD_CONT_DATE_RE = re.compile(
+    r"^(2|3|22|23)d"
     r"(?:[.,]\s*|\s+(?=\())"
     r"(?:\([^)]*\))?[.,]?\s*(.*)",
     re.DOTALL,
 )
 
+# Pepys: days the Gutenberg text misnumbers, found by checking parsed days
+# against the calendar. Each is the day after its neighbor and repeats an
+# earlier day number. Keyed by (year, month, printed day, opening words) so a
+# change elsewhere in the text cannot misfire it.
+_PEPYS_DAY_CORRECTIONS: dict[tuple[int, int, int, str], int] = {
+    (1661, 11, 4, "At the office all the morning. At noon I went by appointment"): 14,
+    (1662, 5, 10, "Sir W. Pen and I did a little business at the office"): 20,
+    (1664, 12, 5, "Up, and in Sir W. Batten"): 6,
+}
+
 # Evelyn: day-first with inline year "29th December, 1659." / "3d February, 1660."
 # Note: Evelyn uses "3d" / "22d" for rd — included in suffix alternation.
+# The text also has "Sunday 7th July, 1650.", day ranges ("9th-16th June",
+# "8th to 30th November", "9th and 10th October", filed under the first day)
+# and a feast between month and year ("8th February, Ash Wednesday, 1665.").
 _DAY_FIRST_RE = re.compile(
-    rf"^(\d{{1,2}})(?:st|nd|rd|th|d)\.?\s+({_MONTH_NAMES})"
-    r"[,.]?\s+(\d{4})(?:-(\d{1,4}))?[.,]?\s*(.*)",
+    r"^(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?"
+    r"(\d{1,2})(?:st|nd|rd|th|d)"
+    r"(?:\s*(?:-|to|and)\s*\d{1,2}(?:st|nd|rd|th|d))?"
+    rf"\.?\s+({_MONTH_NAMES})"
+    r"[,.]?\s+(?:[A-Z][a-z]+(?: [A-Z][a-z]+)*,\s+)?"
+    r"(\d{4})(?:-(\d{1,4}))?[.,]?\s*(.*)",
     re.DOTALL | re.IGNORECASE,
 )
+
+# Evelyn: dates the text prints wrongly, keyed like _PEPYS_DAY_CORRECTIONS.
+# 1671 was not a leap year, so "29th February, 1671." would be dropped whole.
+_EVELYN_DATE_CORRECTIONS: dict[tuple[int, int, int, str], tuple[int, int, int]] = {
+    (1671, 2, 29, "I went to thank the Treasurer"): (1671, 2, 28),
+}
 
 # Boswell: weekday-prefixed, no year "Sunday, 15th August"
 _WEEKDAY_RE = re.compile(
@@ -129,8 +165,14 @@ _END_OF_DIARY_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Shared: strip editorial footnotes in [brackets]
-_FOOTNOTE_INLINE_RE = re.compile(r"\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]", re.DOTALL)
+# Shared: a bare footnote reference ("[4]"). The footnotes themselves
+# ("[Footnote 4: ...]", Pepys's "--[...]") stay in the entry they annotate.
+_NOTE_MARKER_RE = re.compile(r"\[\d{1,3}\]")
+
+# Evelyn: the memoir before his first dated entry (21st October 1632) marks
+# its paragraphs with a year alone ("1623. The very first thing...").
+_YEAR_ONLY_RE = re.compile(r"^(1[67]\d\d)\.\s+(.*)", re.DOTALL)
+_EVELYN_YEAR_ONLY_BEFORE = 1632
 
 
 # ---------------------------------------------------------------------------
@@ -152,12 +194,13 @@ class ParsedEntry:
 # ---------------------------------------------------------------------------
 
 
-def _strip_footnotes(text: str) -> str:
-    return _FOOTNOTE_INLINE_RE.sub(" ", text)
-
-
 def _clean(text: str) -> str:
-    text = _strip_footnotes(text)
+    text = _NOTE_MARKER_RE.sub("", text)
+    # A heading inside an entry (the title of a poem or essay the diarist
+    # copies out) keeps its words but not its markers: joined into one line,
+    # "### MEDITATION ON A PUDDING Let us..." reads to DocKG as a heading,
+    # and the whole paragraph after it is lost.
+    text = re.sub(r"(?m)^[ \t]*#{1,6}[ \t]+", "", text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n+", " ", text)
     return text.strip()
@@ -202,6 +245,12 @@ class BaseDiaryParser(ABC):
 
     requires_section_header: bool = False
 
+    #: Undated opening text that is the diarist's own: a line matching the
+    #: pattern, before any dated entry, starts an entry on the given
+    #: ``(year, month, day)``; with ``keep_line`` False the line itself (a
+    #: title) is left out.
+    opening: tuple[re.Pattern[str], tuple[int, int, int], bool] | None = None
+
     def parse(self, md_path: Path) -> Iterator[ParsedEntry]:
         """Yield dated entries from a Gutenberg diary markdown file.
 
@@ -221,7 +270,7 @@ class BaseDiaryParser(ABC):
             if not current_lines or current_day == 0:
                 return None
             content = _clean("\n".join(current_lines))
-            if len(content) < 10:
+            if len(content) < 5:
                 return None
             try:
                 ts = datetime(current_year, current_month, current_day)
@@ -230,9 +279,11 @@ class BaseDiaryParser(ABC):
             return ParsedEntry(timestamp=ts, content=content, source_line=current_start)
 
         bracket_depth = 0
+        after_blank = True
 
         for lineno, raw_line in enumerate(lines, start=1):
             line = raw_line.strip()
+            paragraph_start, after_blank = after_blank, not line
 
             if not line:
                 bracket_depth = 0
@@ -264,9 +315,21 @@ class BaseDiaryParser(ABC):
             if not in_diary and self.requires_section_header:
                 continue
 
+            # The diarist's undated opening, before the first dated entry
+            if depth_at_start == 0 and not in_diary and self.opening is not None:
+                pattern, (year, month, day), keep_line = self.opening
+                if pattern.match(line):
+                    in_diary = True
+                    current_year, current_month, current_day = year, month, day
+                    current_lines = [raw_line] if keep_line else []
+                    current_start = lineno
+                    continue
+
             # Date matching
             if depth_at_start == 0:
-                result = self._match_date(line, current_month, current_year)
+                result = self._match_date(
+                    line, current_month, current_year, paragraph_start=paragraph_start
+                )
                 if result is not None:
                     day, month, year, rest = result
                     entry = _flush()
@@ -294,9 +357,12 @@ class BaseDiaryParser(ABC):
 
     @abstractmethod
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
-        """Return ``(day, month, year, rest)`` if *line* opens a dated entry."""
+        """Return ``(day, month, year, rest)`` if *line* opens a dated entry.
+
+        :param paragraph_start: True when the line follows a blank line.
+        """
 
 
 # ---------------------------------------------------------------------------
@@ -319,7 +385,7 @@ class PepysParser(BaseDiaryParser):
         return month, _resolve_dual_year(m.group(2), m.group(3))
 
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
         m = _FULL_DATE_RE.match(line)
         if m:
@@ -335,8 +401,18 @@ class PepysParser(BaseDiaryParser):
             m = _CONT_DATE_RE.match(line)
             if m:
                 day = int(m.group(1))
+                rest = m.group(2) or ""
+                for (year, month, printed, opening), fixed in _PEPYS_DAY_CORRECTIONS.items():
+                    if (current_year, current_month, day) == (year, month, printed) and (
+                        rest.startswith(opening)
+                    ):
+                        day = fixed
                 if 1 <= day <= 31:
-                    return day, current_month, current_year, m.group(2) or ""
+                    return day, current_month, current_year, rest
+            if paragraph_start:
+                m = _OLD_CONT_DATE_RE.match(line)
+                if m:
+                    return int(m.group(1)), current_month, current_year, m.group(2) or ""
 
         return None
 
@@ -345,30 +421,45 @@ class EvelynParser(BaseDiaryParser):
     """Evelyn format: day-first with inline year — ``29th December, 1659.``
 
     Each entry carries its own year; no section headers.  Handles the older
-    ordinal ``d`` suffix used by Evelyn (``3d``, ``22d``).
+    ordinal ``d`` suffix used by Evelyn (``3d``, ``22d``). The memoir that
+    opens the diary starts on his birth date, which it states, and its
+    year-only paragraphs before 1632 are filed under 1 January of that year.
     """
+
+    opening = (re.compile(r"^DIARY OF JOHN EVELYN\.$"), (1620, 10, 31), False)
 
     def _match_section(self, line: str) -> tuple[int, int] | None:
         return None
 
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
         m = _DAY_FIRST_RE.match(line)
         if not m:
+            year_only = _YEAR_ONLY_RE.match(line) if paragraph_start else None
+            if year_only and current_year < int(year_only.group(1)) < _EVELYN_YEAR_ONLY_BEFORE:
+                return 1, 1, int(year_only.group(1)), year_only.group(2)
             return None
         month = _month_num(m.group(2))
         if not month:
             return None
         year = _resolve_dual_year(m.group(3), m.group(4))
-        return int(m.group(1)), month, year, m.group(5) or ""
+        day, rest = int(m.group(1)), m.group(5) or ""
+        for (y, mo, d, opening), fixed in _EVELYN_DATE_CORRECTIONS.items():
+            if (year, month, day) == (y, mo, d) and rest.startswith(opening):
+                year, month, day = fixed
+        return day, month, year, rest
 
 
 class BoswellParser(BaseDiaryParser):
     """Boswell format: ``Sunday, 15th August`` — weekday prefix, no inline year.
 
-    The tour (1773) spans a single year, supplied via ``anchor_year``.
+    The tour (1773) spans a single year, supplied via ``anchor_year``. The
+    narrative before the first dated day, from the epigraph after the
+    dedication, is filed under 14 August 1773, the day Johnson arrived.
     """
+
+    opening = (re.compile(r'^"He was of an admirable pregnancy of wit'), (1773, 8, 14), True)
 
     def __init__(self, anchor_year: int = 1773) -> None:
         self.anchor_year = anchor_year
@@ -377,7 +468,7 @@ class BoswellParser(BaseDiaryParser):
         return None
 
     def _match_date(
-        self, line: str, current_month: int, current_year: int
+        self, line: str, current_month: int, current_year: int, *, paragraph_start: bool = True
     ) -> tuple[int, int, int, str] | None:
         m = _WEEKDAY_RE.match(line)
         if not m:
@@ -419,7 +510,7 @@ def parse(md_path: Path) -> Iterator[ParsedEntry]:
     return PepysParser().parse(md_path)
 
 
-def write_psv(entries: Iterator[ParsedEntry], out_path: Path) -> int:
+def write_psv(entries: Iterable[ParsedEntry], out_path: Path) -> int:
     """Write parsed entries as a pipe-delimited file for DiaryTransformer.
 
     Format per line::

@@ -108,8 +108,8 @@ RUN pip install --no-cache-dir --no-deps --index-url https://download.pytorch.or
 # reason. Keep every ARG == the lock.
 ARG KG_RAG_VERSION=0.27.0
 ARG KGMODULE_UTILS_VERSION=0.39.0
-ARG DOC_KG_VERSION=0.32.0
-ARG DIARY_KG_VERSION=0.106.1
+ARG DOC_KG_VERSION=0.32.1
+ARG DIARY_KG_VERSION=0.107.0
 RUN pip install --no-cache-dir \
     "fastapi==0.163.2" \
     "uvicorn[standard]==0.54.0" \

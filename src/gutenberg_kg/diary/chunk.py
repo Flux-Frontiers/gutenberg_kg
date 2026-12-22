@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gutenberg_kg.build_diaries import fmt_duration, list_diary_dirs
+from gutenberg_kg.diary.audit import chunk_coverage
 from gutenberg_kg.diary.parser import get_parser, write_psv
 
 DIARY_DIR_NAME = ".diary"
@@ -121,7 +122,8 @@ def chunk_diary(diary_dir: Path, opts: ChunkDiariesOptions) -> ChunkResult:
     # ── ① parse → PSV ──────────────────────────────────────────────────────
     psv_path = diary_dir / PSV_FILE_NAME
     try:
-        n_entries = write_psv(get_parser(fmt).parse(md_file), psv_path)
+        parsed = list(get_parser(fmt).parse(md_file))
+        n_entries = write_psv(parsed, psv_path)
     except Exception as exc:  # noqa: BLE001
         return ChunkResult(
             name=name,
@@ -208,6 +210,20 @@ def chunk_diary(diary_dir: Path, opts: ChunkDiariesOptions) -> ChunkResult:
             elapsed=time.perf_counter() - t0,
             entries=n_entries,
             message="diary_transformer produced no chunk files",
+        )
+
+    # The chunks must give back every entry's text, in order. A chunker that
+    # drops or reorders text otherwise passes silently all the way to the app.
+    lost = chunk_coverage(parsed, diary_chunks_dir)
+    if lost:
+        return ChunkResult(
+            name=name,
+            status="failed",
+            fmt=fmt,
+            elapsed=time.perf_counter() - t0,
+            entries=n_entries,
+            chunks=n_chunks,
+            message=f"chunks lose the text of {len(lost)} entries, first {lost[:3]}",
         )
 
     return ChunkResult(
