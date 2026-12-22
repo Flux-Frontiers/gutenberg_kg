@@ -52,16 +52,16 @@ def test_pepys_requires_section_header():
     assert PepysParser().requires_section_header is True
 
 
-def test_pepys_strips_bracketed_footnotes(tmp_path):
-    """Editorial [footnotes] are removed from entry content."""
+def test_footnotes_stay_in_their_entry_without_reference_markers(tmp_path):
+    """Editorial [footnotes] stay in the entry they annotate; "[4]" markers go."""
     md = _write(
         tmp_path,
-        "APRIL 1660\n\nApr. 1st. We sailed onward [this is an editorial footnote] to the sea.\n",
+        "APRIL 1660\n\nApr. 1st. We sailed onward[4] [this is an editorial footnote] to the sea.\n",
     )
     entries = list(PepysParser().parse(md))
-    assert len(entries) == 1
-    assert "editorial footnote" not in entries[0].content
-    assert "to the sea" in entries[0].content
+    assert "[this is an editorial footnote]" in entries[0].content
+    assert "onward [this" in entries[0].content
+    assert "[4]" not in entries[0].content
 
 
 @pytest.mark.parametrize(
@@ -408,6 +408,22 @@ def test_mid_diary_heading_does_not_end_the_diary(tmp_path):
     assert entries[1].timestamp == datetime(1773, 8, 16)
 
 
+def test_heading_inside_an_entry_keeps_its_words_not_its_markers(tmp_path):
+    """Regression: "### MEDITATION ON A PUDDING" was joined onto the paragraph
+    after it, and DocKG read the whole line as a heading, so the essay was
+    never indexed.
+    """
+    md = _write(
+        tmp_path,
+        "Sunday, 24th October. Dr Johnson wrote this for my readers.\n\n"
+        "### MEDITATION ON A PUDDING\n\n"
+        "Let us seriously reflect of what a pudding is composed.\n",
+    )
+    (entry,) = BoswellParser(anchor_year=1773).parse(md)
+    assert "#" not in entry.content
+    assert "readers. MEDITATION ON A PUDDING Let us seriously" in entry.content
+
+
 # ---------------------------------------------------------------------------
 # Boswell format
 # ---------------------------------------------------------------------------
@@ -470,3 +486,42 @@ def test_write_psv_format_and_count(tmp_path):
     # three structural delimiters remain
     assert line.count(" | ") == 3
     assert "—" in line
+
+
+def test_evelyn_opening_memoir_becomes_entries(tmp_path):
+    """The memoir before the first dated entry starts on Evelyn's birth date;
+    its year-only paragraphs before 1632 get 1 January of their year."""
+    md = _write(
+        tmp_path,
+        "An editor's life of Evelyn, which is left out.\n\n"
+        "DIARY OF JOHN EVELYN.\n\n"
+        "I was born at Wotton, in the County of Surrey.\n\n"
+        "1623. The very first thing that I can call to memory.\n\n"
+        "21st October, 1632. My eldest sister was married.\n\n"
+        "1635. But my dear mother being now dangerously sick.\n",
+    )
+    entries = list(EvelynParser().parse(md))
+    assert [e.timestamp for e in entries] == [
+        datetime(1620, 10, 31),
+        datetime(1623, 1, 1),
+        datetime(1632, 10, 21),
+    ]
+    assert entries[0].content == "I was born at Wotton, in the County of Surrey."
+    # After the first dated entry a year-only paragraph stays in that entry.
+    assert entries[2].content.endswith("1635. But my dear mother being now dangerously sick.")
+
+
+def test_boswell_opening_narrative_is_filed_under_14_august(tmp_path):
+    """Everything from the epigraph after the dedication to the first dated day."""
+    md = _write(
+        tmp_path,
+        "DEDICATION TO EDMOND MALONE, ESQ.\n\nMy Dear Sir, left out.\n\n"
+        '"He was of an admirable pregnancy of wit."--Baker\'s Chronicle\n\n'
+        "Dr Johnson had for many years given me hopes.\n\n"
+        "Sunday, 15th August\n\nWe went to church.\n",
+    )
+    entries = list(BoswellParser().parse(md))
+    assert [e.timestamp for e in entries] == [datetime(1773, 8, 14), datetime(1773, 8, 15)]
+    assert entries[0].content.startswith('"He was of an admirable pregnancy')
+    assert "given me hopes" in entries[0].content
+    assert "Dear Sir" not in entries[0].content

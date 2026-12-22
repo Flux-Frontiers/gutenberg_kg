@@ -10,6 +10,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **`export-swift --verify` checks that the packs hold all their text.**
+  Each parsed diary entry must be covered by that day's passages in
+  `diaries.pack`, and each book by its passages' source slices in
+  `gutenberg.pack` (heading lines aside; verse documents verse by verse).
+  A gap of 10 or more characters fails the export and is listed in
+  `text_gaps.tsv`; the kept share goes into `manifest.json`. Today's
+  export, built with doc-kg 0.32.0, fails it with 1,377 gaps (books kept
+  99.976% of their text, diaries 99.879%). With doc-kg 0.32.1 and the
+  parser fixes below it passes with no gaps: the four rebuilt diary indexes
+  (128 characters left, all in pieces under 10), all 261 books chunked
+  afresh, and 15 of the worst books run through the real semantic ingest.
+  The earlier checks each stopped one stage short of the shipped files, and
+  this one starts from the parsed entries: a word-by-word comparison of each
+  diary's text with its entries found the two parser losses below.
 - **An audit of every diary parse.** `make audit-diaries` checks Pepys,
   both Evelyn volumes and Boswell: dates inside each diary's span, no date
   repeated or running backwards unless the text prints it so (each such
@@ -32,6 +46,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **doc-kg 0.32.1** (lock, Dockerfile and floor). Its chunker dropped any
+  piece under 50 characters: closing lines of diary entries ("So to supper,
+  prayers, and bed.") and plays' one-line speeches, each under its own
+  speaker heading (The House of Atreus lost 6.8% of its text from its
+  chunks). Short pieces now join a neighbor. The whole corpus must be
+  rebuilt for this to take effect.
 - **diary-kg 0.107.0** (lock, Dockerfile and floor). Its chunker took
   `max_chunks_per_entry=0` as a cap: it kept the first chunk, sorted the
   rest by length and dropped the shortest. The four diaries held 86.96%
@@ -42,6 +62,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **The diaries keep their footnotes.** The parser cut every bracketed
+  note out of the entries: Wheatley's notes in Pepys, Evelyn's numbered
+  footnotes (some with whole letters in them) and Boswell's. Each now stays
+  in the entry it annotates; only the bare "[4]" markers go. The diaries'
+  text the export check compares grows from 6.64 to 7.05 million characters.
+- **Evelyn's and Boswell's openings are entries.** Text before the first
+  dated entry was dropped. Evelyn's memoir of his birth, parents and
+  boyhood (about 1,900 words) now starts on 31 October 1620, the birth date
+  it gives, and its year-only paragraphs ("1623.") before 1632 are filed
+  under 1 January of that year: Evelyn Volume 1 has 883 entries, up from
+  875. Boswell's narrative from the epigraph after the dedication to the
+  first dated day (about 3,500 words: Johnson's character, the letters
+  that set up the tour, his arrival) is filed under 14 August 1773, the day
+  Johnson reached Edinburgh: 89 entries, up from 88.
+- **A heading inside a diary entry no longer hides the text after it.**
+  The parser joined "### MEDITATION ON A PUDDING" onto the paragraph that
+  follows, and DocKG read the whole line as a heading, so Johnson's essay
+  (667 characters) was never indexed. Heading markers inside an entry are
+  now removed and their words kept. Four entries change: Evelyn 19 November
+  1644 and Boswell 5 September, 17 and 24 October 1773.
 - **50 Pepys entries were merged into the day before.** The parser missed
   four ways the text marks a day: Pepys's own 2d, 3d, 22d and 23d (40
   entries), a colon ("27th:", 7), no punctuation ("31st Office day.", 2)

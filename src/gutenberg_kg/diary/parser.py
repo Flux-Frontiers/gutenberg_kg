@@ -165,8 +165,14 @@ _END_OF_DIARY_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Shared: strip editorial footnotes in [brackets]
-_FOOTNOTE_INLINE_RE = re.compile(r"\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]", re.DOTALL)
+# Shared: a bare footnote reference ("[4]"). The footnotes themselves
+# ("[Footnote 4: ...]", Pepys's "--[...]") stay in the entry they annotate.
+_NOTE_MARKER_RE = re.compile(r"\[\d{1,3}\]")
+
+# Evelyn: the memoir before his first dated entry (21st October 1632) marks
+# its paragraphs with a year alone ("1623. The very first thing...").
+_YEAR_ONLY_RE = re.compile(r"^(1[67]\d\d)\.\s+(.*)", re.DOTALL)
+_EVELYN_YEAR_ONLY_BEFORE = 1632
 
 
 # ---------------------------------------------------------------------------
@@ -188,12 +194,13 @@ class ParsedEntry:
 # ---------------------------------------------------------------------------
 
 
-def _strip_footnotes(text: str) -> str:
-    return _FOOTNOTE_INLINE_RE.sub(" ", text)
-
-
 def _clean(text: str) -> str:
-    text = _strip_footnotes(text)
+    text = _NOTE_MARKER_RE.sub("", text)
+    # A heading inside an entry (the title of a poem or essay the diarist
+    # copies out) keeps its words but not its markers: joined into one line,
+    # "### MEDITATION ON A PUDDING Let us..." reads to DocKG as a heading,
+    # and the whole paragraph after it is lost.
+    text = re.sub(r"(?m)^[ \t]*#{1,6}[ \t]+", "", text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n+", " ", text)
     return text.strip()
@@ -237,6 +244,12 @@ class BaseDiaryParser(ABC):
     """
 
     requires_section_header: bool = False
+
+    #: Undated opening text that is the diarist's own: a line matching the
+    #: pattern, before any dated entry, starts an entry on the given
+    #: ``(year, month, day)``; with ``keep_line`` False the line itself (a
+    #: title) is left out.
+    opening: tuple[re.Pattern[str], tuple[int, int, int], bool] | None = None
 
     def parse(self, md_path: Path) -> Iterator[ParsedEntry]:
         """Yield dated entries from a Gutenberg diary markdown file.
@@ -301,6 +314,16 @@ class BaseDiaryParser(ABC):
             # For Pepys-style parsers: skip preamble before first section header
             if not in_diary and self.requires_section_header:
                 continue
+
+            # The diarist's undated opening, before the first dated entry
+            if depth_at_start == 0 and not in_diary and self.opening is not None:
+                pattern, (year, month, day), keep_line = self.opening
+                if pattern.match(line):
+                    in_diary = True
+                    current_year, current_month, current_day = year, month, day
+                    current_lines = [raw_line] if keep_line else []
+                    current_start = lineno
+                    continue
 
             # Date matching
             if depth_at_start == 0:
@@ -398,8 +421,12 @@ class EvelynParser(BaseDiaryParser):
     """Evelyn format: day-first with inline year — ``29th December, 1659.``
 
     Each entry carries its own year; no section headers.  Handles the older
-    ordinal ``d`` suffix used by Evelyn (``3d``, ``22d``).
+    ordinal ``d`` suffix used by Evelyn (``3d``, ``22d``). The memoir that
+    opens the diary starts on his birth date, which it states, and its
+    year-only paragraphs before 1632 are filed under 1 January of that year.
     """
+
+    opening = (re.compile(r"^DIARY OF JOHN EVELYN\.$"), (1620, 10, 31), False)
 
     def _match_section(self, line: str) -> tuple[int, int] | None:
         return None
@@ -409,6 +436,9 @@ class EvelynParser(BaseDiaryParser):
     ) -> tuple[int, int, int, str] | None:
         m = _DAY_FIRST_RE.match(line)
         if not m:
+            year_only = _YEAR_ONLY_RE.match(line) if paragraph_start else None
+            if year_only and current_year < int(year_only.group(1)) < _EVELYN_YEAR_ONLY_BEFORE:
+                return 1, 1, int(year_only.group(1)), year_only.group(2)
             return None
         month = _month_num(m.group(2))
         if not month:
@@ -424,8 +454,12 @@ class EvelynParser(BaseDiaryParser):
 class BoswellParser(BaseDiaryParser):
     """Boswell format: ``Sunday, 15th August`` — weekday prefix, no inline year.
 
-    The tour (1773) spans a single year, supplied via ``anchor_year``.
+    The tour (1773) spans a single year, supplied via ``anchor_year``. The
+    narrative before the first dated day, from the epigraph after the
+    dedication, is filed under 14 August 1773, the day Johnson arrived.
     """
+
+    opening = (re.compile(r'^"He was of an admirable pregnancy of wit'), (1773, 8, 14), True)
 
     def __init__(self, anchor_year: int = 1773) -> None:
         self.anchor_year = anchor_year
