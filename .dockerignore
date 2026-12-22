@@ -25,6 +25,11 @@
 bundles/*/.dockg.bak*
 bundles/*/swift-*
 
+# The app's Swift packs (`gutenkg export-swift`, 772 MB on 2026-12-21). The
+# worker serves the DocKG and DiaryKG indexes beside them and never reads
+# these; only the export commands do, on the host.
+bundles/*/swift
+
 # DiaryKG's back-pointer to its source .diary dir — an ABSOLUTE host path
 # (/Users/.../corpus/diaries/<name>/.diary) that bundle_diaries copies verbatim
 # (shutil.copytree(symlinks=True)). Docker copies symlinks as-is, so it lands in

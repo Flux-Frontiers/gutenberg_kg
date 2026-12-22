@@ -8,6 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The worker image no longer carries the app's Swift packs.**
+  `.dockerignore` left out old `bundles/*/swift-*` copies but not
+  `bundles/*/swift` itself, so `COPY bundles/` took the current packs
+  (772 MB) into the image. The worker never reads them.
+
 ### Security
 
 - **transformers 5.27.1** (lock). 5.24.0 carried GHSA-p9cj-vqc4-6qf6 (high):
