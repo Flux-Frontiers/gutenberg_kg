@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.46.1] - 2026-12-21
+
 ### Added
 
 - **`export-swift --verify` checks that the packs hold all their text.**
@@ -15,7 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `diaries.pack`, and each book by its passages' source slices in
   `gutenberg.pack` (heading lines aside; verse documents verse by verse).
   A gap of 10 or more characters fails the export and is listed in
-  `text_gaps.tsv`; the kept share goes into `manifest.json`. Today's
+  `text_gaps.tsv`; the kept share goes into `manifest.json`. The 1.46.0
   export, built with doc-kg 0.32.0, fails it with 1,377 gaps (books kept
   99.976% of their text, diaries 99.879%). With doc-kg 0.32.1 and the
   parser fixes below it passes with no gaps: the four rebuilt diary indexes
@@ -57,8 +59,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   rest by length and dropped the shortest. The four diaries held 86.96%
   of their parsed text (Pepys 85.03%), and about a quarter of Pepys
   entries came out of order. With 0.107.0 they keep all of it. The
-  diaries must be rechunked (`make build-diaries`) for this to take
-  effect.
+  diaries must be rechunked (`make chunk-diaries`, then
+  `make build-diaries`) for this to take effect.
 
 ### Fixed
 
@@ -72,7 +74,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   boyhood (about 1,900 words) now starts on 31 October 1620, the birth date
   it gives, and its year-only paragraphs ("1623.") before 1632 are filed
   under 1 January of that year: Evelyn Volume 1 has 883 entries, up from
-  875. Boswell's narrative from the epigraph after the dedication to the
+  876. Boswell's narrative from the epigraph after the dedication to the
   first dated day (about 3,500 words: Johnson's character, the letters
   that set up the tour, his arrival) is filed under 14 August 1773, the day
   Johnson reached Edinburgh: 89 entries, up from 88.

@@ -239,6 +239,7 @@ Full sequence from clean checkout to running container:
 
 ```
 make chunk-diaries   # .md -> .diary_source.psv -> .diary/ chunks (Gutenberg parser; always --force)
+make audit-diaries   # check each diary's dates and that its chunks keep every entry's text
 make build-diaries   # DiaryKG pipeline (Steps 2+3+4) for each diary; depends on chunk-diaries
 make build-corpus    # DocKG prose index + copy diary indices -> bundles/gutenberg-all/
 make build           # docker build — COPYs bundles/gutenberg-all/ into image
@@ -249,6 +250,16 @@ make run             # docker compose up — worker on http://localhost:8000
 each book's committed `.md`. The `.md → PSV` step is gutenberg_kg's own
 `GutenbergDiaryParser` (`src/gutenberg_kg/diary/parser.py`), with the per-book date format
 selected by a committed `.diary_format` file (`pepys` | `evelyn` | `boswell`).
+Footnotes stay in the entry they annotate, and text before the first dated
+entry that is the diarist's own (Evelyn's memoir, Boswell's opening) is filed
+under a date the text gives.
+
+`make audit-diaries` writes each diary's parsed entries (date, source line,
+content hash) to the committed `entries.audit.tsv` beside it and checks the
+dates against the diary's span and calendar; `tests/test_diary_audit.py`
+fails when a parse no longer matches that list. `gutenkg chunk-diaries` fails
+a diary whose chunks lose or reorder an entry's text, and `make export-swift`
+checks the same for the shipped packs (see [On-device corpus packs](ON_DEVICE.md)).
 
 `make build-corpus` depends on `make build-diaries` in the Makefile, so running
 `make build-corpus` alone is sufficient for steps 1-2.  **Never run `make build`
