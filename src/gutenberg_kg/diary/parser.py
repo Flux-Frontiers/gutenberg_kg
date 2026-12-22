@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -476,7 +476,7 @@ def parse(md_path: Path) -> Iterator[ParsedEntry]:
     return PepysParser().parse(md_path)
 
 
-def write_psv(entries: Iterator[ParsedEntry], out_path: Path) -> int:
+def write_psv(entries: Iterable[ParsedEntry], out_path: Path) -> int:
     """Write parsed entries as a pipe-delimited file for DiaryTransformer.
 
     Format per line::

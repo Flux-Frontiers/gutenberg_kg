@@ -109,7 +109,7 @@ dependencies = [
     "kgmodule-utils[synthesis,sqlite-vec]>=0.39.0",
     "rich>=14.3.3,<15",
     "doc-kg (>=0.32.0)",  # chunk text keeps source whitespace (item 83); transformers 5.x, see kgdeps
-    "diary-kg (>=0.106.1)",
+    "diary-kg (>=0.107.0)",
     "hf-transfer (>=0.1.9,<0.2.0)",
     # Inherited through doc-kg and kgmodule-utils[semantic], neither of which
     # caps it; capped here so a fresh install cannot resolve 6.x, which the
