@@ -8,6 +8,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- **transformers 5.27.1** (lock). 5.24.0 carried GHSA-p9cj-vqc4-6qf6 (high):
+  `transformers serve` could be made to load another model and run its
+  code. Nothing here runs `transformers serve`; transformers comes in only
+  through sentence-transformers for embedding, and 5.27.1 gives the same
+  vectors as 5.24.0, so built indexes stay valid. It adds `kernels` and
+  `tomlkit` as dependencies.
+
 ## [1.46.1] - 2026-12-21
 
 ### Added
