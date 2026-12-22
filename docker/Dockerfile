@@ -107,7 +107,7 @@ RUN pip install --no-cache-dir --no-deps --index-url https://download.pytorch.or
 # KGMODULE_UTILS_VERSION sat at 0.10.0 against a >=0.12.1 floor for exactly that
 # reason. Keep every ARG == the lock.
 ARG KG_RAG_VERSION=0.27.0
-ARG KGMODULE_UTILS_VERSION=0.39.0
+ARG KGMODULE_UTILS_VERSION=0.39.1
 ARG DOC_KG_VERSION=0.32.1
 ARG DIARY_KG_VERSION=0.107.0
 RUN pip install --no-cache-dir \

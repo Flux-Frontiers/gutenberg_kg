@@ -69,7 +69,7 @@ All genres in a strategy group are processed together in one DocKG pass.
 ```
 
 **Output:** `bundles/gutenberg-all/.dockg/graph.sqlite`
-745,627 nodes · all genres in one table
+745,749 nodes · all genres in one table
 
 ---
 
@@ -218,7 +218,7 @@ the `file_path` prefix — no extra node fields required.
 ```
   bundles/gutenberg-all/
   ├── .dockg/
-  │   ├── graph.sqlite          3.9 GB   (745,627 nodes; embed-text, topics, entities)
+  │   ├── graph.sqlite          3.9 GB   (745,749 nodes; embed-text, topics, entities)
   │   ├── vectors.sqlite        1.3 GB   (746 K × 384-dim fp32 vectors, sqlite-vec)
   │   └── catalog.json          size varies  (265 books · author/title/ID)
   │
