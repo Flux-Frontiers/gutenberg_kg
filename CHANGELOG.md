@@ -22,6 +22,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   fails when a parse no longer matches. Run against the old parsers, the
   audit reports 53 unexplained Pepys gaps, 50 missed Pepys day markers and
   10 missed Evelyn entries.
+- **A check that the diary chunks keep all the text.** After chunking,
+  each entry's chunks, read in order, must give back the parsed entry;
+  only pieces under ten characters ("To bed.") may be missing, which
+  diary-kg drops as fragments. `gutenkg chunk-diaries` fails a diary
+  whose chunks lose or reorder text, and `make audit-diaries` and
+  `tests/test_diary_audit.py` check the same on a chunked corpus. Run
+  against the last build, it fails 2,931 of 3,411 Pepys entries.
+
+### Changed
+
+- **diary-kg 0.107.0** (lock, Dockerfile and floor). Its chunker took
+  `max_chunks_per_entry=0` as a cap: it kept the first chunk, sorted the
+  rest by length and dropped the shortest. The four diaries held 86.96%
+  of their parsed text (Pepys 85.03%), and about a quarter of Pepys
+  entries came out of order. With 0.107.0 they keep all of it. The
+  diaries must be rechunked (`make build-diaries`) for this to take
+  effect.
 
 ### Fixed
 

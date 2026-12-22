@@ -9,6 +9,11 @@ calendar: every day from 1 January 1660 to 31 May 1669 has an entry or a
 recorded reason for having none. Boswell's weekdays are checked against the
 1773 calendar. A parser change that merges, splits or redates an entry fails.
 
+Once a diary is chunked, its chunks are checked against the parse: each
+entry's chunks, read in order, must give back the entry's text. Only pieces
+under ten characters ("To bed.") may be missing; diary_transformer drops
+those as fragments. A chunker that drops or reorders text fails.
+
 Each diary's audited entry list is committed beside it as
 ``entries.audit.tsv`` (date, source line, content hash). ``make
 audit-diaries`` rewrites them after a deliberate parser change;
@@ -95,6 +100,10 @@ class DiarySpec:
     @property
     def audit_file(self) -> Path:
         return self.directory / "entries.audit.tsv"
+
+    @property
+    def chunks_dir(self) -> Path:
+        return self.directory / ".diary"
 
 
 _AS_PRINTED = "printed so in the text"
@@ -257,6 +266,76 @@ def audit_rows(entries: list[ParsedEntry]) -> list[str]:
     return rows
 
 
+# diary_transformer drops a chunk under ten characters as a fragment.
+_FRAGMENT_CHARS = 10
+_CHUNK_FILE_RE = re.compile(r"entry_(\d+)_chunk_(\d+)\.md$")
+_TOPICS_LINE_RE = re.compile(r"^\[Topics:.*\]\s*$", re.MULTILINE)
+_SPACE_RE = re.compile(r"\s+")
+
+
+def _squeeze(text: str) -> str:
+    return _SPACE_RE.sub("", text)
+
+
+def _chunk_text(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    if text.startswith("---"):
+        text = text.split("---", 2)[2]
+    return _TOPICS_LINE_RE.sub("", text).strip()
+
+
+def _gaps(want: str, chunks: list[str]) -> list[int] | None:
+    """Lengths of the text between the chunks, or None if they are not all in order."""
+    gaps, pos = [], 0
+    for chunk in chunks:
+        at = want.find(chunk, pos)
+        if at < 0:
+            return None
+        gaps.append(at - pos)
+        pos = at + len(chunk)
+    return [*gaps, len(want) - pos]
+
+
+def chunk_coverage(entries: list[ParsedEntry], chunks_dir: Path) -> list[tuple[date, str]]:
+    """Check that an entry's chunks, in order, give back its text.
+
+    Whitespace is ignored. An entry may lose only pieces under ten characters,
+    which the chunker drops as fragments; an entry under ten characters may have
+    no chunks at all.
+
+    :param entries: Parsed entries in file order.
+    :param chunks_dir: The diary's ``.diary`` folder of ``entry_N_chunk_M.md`` files.
+    :return: ``(date, problem)`` for every entry whose text the chunks do not keep.
+    """
+    groups: dict[int, list[tuple[int, Path]]] = {}
+    for path in chunks_dir.glob("entry_*_chunk_*.md"):
+        m = _CHUNK_FILE_RE.search(path.name)
+        if m:
+            groups.setdefault(int(m.group(1)), []).append((int(m.group(2)), path))
+    chunked = [
+        [_squeeze(_chunk_text(p)) for _, p in sorted(group)] for _, group in sorted(groups.items())
+    ]
+    problems: list[tuple[date, str]] = []
+    gi = 0
+    for e in entries:
+        want = _squeeze(e.content.replace("|", "\u2014"))
+        gaps = _gaps(want, chunked[gi]) if gi < len(chunked) else None
+        if gaps is not None and all(g < _FRAGMENT_CHARS for g in gaps):
+            gi += 1
+        elif gaps is not None:
+            lost = sum(gaps)
+            problems.append((e.timestamp.date(), f"{lost} of {len(want)} characters missing"))
+            gi += 1
+        elif gi < len(chunked) and all(c in want for c in chunked[gi]):
+            problems.append((e.timestamp.date(), "chunks out of text order"))
+            gi += 1
+        elif len(want) >= _FRAGMENT_CHARS:
+            problems.append((e.timestamp.date(), "no chunks"))
+    if gi < len(chunked):
+        problems.append((date.min, f"{len(chunked) - gi} chunked entries match no parsed entry"))
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     """Audit every diary; with ``--write``, rewrite their committed entry lists.
 
@@ -279,6 +358,18 @@ def main(argv: list[str] | None = None) -> int:
             text = "\n".join(audit_rows(r.entries)) + "\n"
             r.spec.audit_file.write_text(text, encoding="utf-8")
             print(f"wrote {r.spec.audit_file}")
+    failed_coverage = False
+    for r in results:
+        if not r.spec.chunks_dir.is_dir():
+            continue
+        problems = chunk_coverage(r.entries, r.spec.chunks_dir)
+        print(f"{r.spec.folder}: chunks keep the text of {len(r.entries) - len(problems)} entries")
+        if problems:
+            failed_coverage = True
+            print(f"  text lost: {len(problems)}: {problems[:10]}")
+    if failed_coverage:
+        print("chunk coverage FAILED: rechunk with `make chunk-diaries`")
+        return 1
     return 0
 
 

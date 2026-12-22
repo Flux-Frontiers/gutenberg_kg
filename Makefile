@@ -301,9 +301,10 @@ spacy-model:
 chunk-diaries: spacy-model
 	$(GUTENKG) chunk-diaries --force
 
-# Check the Pepys parse against the calendar and rewrite the committed entry
-# list (corpus/diaries/.../entries.audit.tsv). Run after a deliberate parser
-# change; tests/test_diary_audit.py fails until the list matches.
+# Audit every diary parse, rewrite the committed entry lists
+# (corpus/diaries/.../entries.audit.tsv), then check that chunked diaries keep
+# every entry's text. Run after a deliberate parser change;
+# tests/test_diary_audit.py fails until the lists match.
 audit-diaries:
 	poetry run python -m gutenberg_kg.diary.audit --write
 
