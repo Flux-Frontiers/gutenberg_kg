@@ -86,6 +86,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gutenberg_kg.author_voices import VOICES_PATH, read_voices, voice_for
+from gutenberg_kg.diary.notes import place_notes, read_notes
 from gutenberg_kg.pack_coverage import MAX_GAP_CHARS, check_packs
 from gutenberg_kg.serve.fusion import RESCUE_TOLERANCE, merge_by_rank
 
@@ -1153,7 +1154,7 @@ def mark_editor_notes(con: sqlite3.Connection, kg_name: str) -> int:
     # Parts are named chunk_9, chunk_10: shorter names first, or 10 precedes 2.
     rows = con.execute(
         "SELECT rowid, timestamp, content FROM passages "
-        " WHERE kg_name = ? AND kind = 'chunk' AND timestamp IS NOT NULL "
+        " WHERE kg_name = ? AND kind = 'chunk' AND timestamp IS NOT NULL AND editor_note = 0 "
         " ORDER BY timestamp, length(file_path), file_path, char_start, rowid",
         (kg_name,),
     ).fetchall()
@@ -1168,6 +1169,56 @@ def mark_editor_notes(con: sqlite3.Connection, kg_name: str) -> int:
     con.executemany("UPDATE passages SET editor_note = 1 WHERE rowid = ?", marked)
     con.commit()
     return len(marked)
+
+
+def insert_notes(
+    con: sqlite3.Connection, kg_name: str, notes: dict[str, list[dict[str, str]]]
+) -> tuple[int, int]:
+    """Give each note cut from a diary a passage of its own, read but not searched.
+
+    A note takes its passage's ``file_path`` and the next ``char_start``, so a
+    reader that orders a day by those columns shows it right after.
+
+    :param con: The open passage pack.
+    :param kg_name: The diary the notes belong to.
+    :param notes: The diary's notes by day, from
+        :func:`gutenberg_kg.diary.notes.read_notes`.
+    :returns: How many notes were inserted, and how many of those were placed
+        by guess because their context was not found in the day's passages.
+    """
+    columns = (
+        "kg_name, kg_kind, kind, name, title, node_title, author, genre, book, "
+        "file_path, chapter, timestamp"
+    )
+    inserted = guessed = 0
+    for day, day_notes in notes.items():
+        rows = con.execute(
+            "SELECT rowid, id, char_start, content FROM passages "
+            " WHERE kg_name = ? AND kind = 'chunk' AND timestamp = ? "
+            " ORDER BY length(file_path), file_path, char_start, rowid",
+            (kg_name, day),
+        ).fetchall()
+        if not rows:
+            continue
+        places, unplaced = place_notes([row[3] for row in rows], day_notes)
+        guessed += unplaced
+        after: dict[int, int] = {}
+        for number, (place, note) in enumerate(zip(places, day_notes, strict=True)):
+            rowid, passage_id, char_start, _ = rows[place]
+            after[place] = after.get(place, 0) + 1
+            con.execute(
+                f"INSERT INTO passages (id, {columns}, char_start, editor_note, content) "  # noqa: S608
+                f"SELECT ?, {columns}, ?, 1, ? FROM passages WHERE rowid = ?",
+                (
+                    f"{passage_id}:note{number}",
+                    (char_start or 0) + after[place],
+                    note["text"],
+                    rowid,
+                ),
+            )
+            inserted += 1
+    con.commit()
+    return inserted, guessed
 
 
 def fill_chunk_gaps(con: sqlite3.Connection, kg_name: str, corpus_root: Path) -> int:
@@ -1303,10 +1354,18 @@ def build_passage_pack(
             con.commit()
             stats.passages += written
             say(f"  {source.kg_name}: {written:,} passages")
+            cut, guessed = insert_notes(con, source.kg_name, read_notes(source.graph.parent))
+            if cut:
+                stats.passages += cut
+                stats.editor_notes += cut
+                say(f"  {source.kg_name}: {cut:,} editor's notes, read but not searched")
+            if guessed:
+                say(f"  [!] {source.kg_name}: {guessed:,} notes placed by guess")
+            # Notes are cut before the diary is split; this finds what was missed.
             notes = mark_editor_notes(con, source.kg_name)
             if notes:
                 stats.editor_notes += notes
-                say(f"  {source.kg_name}: {notes:,} editor's notes, read but not searched")
+                say(f"  [!] {source.kg_name}: {notes:,} passages still read as notes")
             if corpus_root is not None:
                 gaps = fill_chunk_gaps(con, source.kg_name, corpus_root)
                 say(f"  {source.kg_name}: {gaps:,} chunk gaps from the source")

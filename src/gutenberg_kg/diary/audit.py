@@ -254,14 +254,17 @@ def audit_diary(spec: DiarySpec) -> AuditResult:
 
 
 def audit_rows(entries: list[ParsedEntry]) -> list[str]:
-    """One TSV row per entry: date, source line, first 12 hex of the content's SHA-256.
+    """One TSV row per entry: date, source line, first 12 hex of the text's SHA-256.
+
+    The text hashed is the entry as the source prints it, notes included, so
+    a change to what counts as a note moves no row.
 
     :param entries: Parsed entries in file order.
     :return: Rows without trailing newlines, header first.
     """
     rows = ["date\tsource_line\tcontent_sha256"]
     for e in entries:
-        digest = hashlib.sha256(e.content.encode("utf-8")).hexdigest()[:12]
+        digest = hashlib.sha256(e.original.encode("utf-8")).hexdigest()[:12]
         rows.append(f"{e.timestamp.date().isoformat()}\t{e.source_line}\t{digest}")
     return rows
 
