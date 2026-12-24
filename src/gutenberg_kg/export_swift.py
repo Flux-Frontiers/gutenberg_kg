@@ -216,6 +216,8 @@ CREATE TABLE passages (
   gap_after  TEXT,              -- the source's whitespace between this chunk and the next:
                                 --   spaces verbatim, else one newline or two; NULL when they
                                 --   overlap, other text sits between, or the source was not read
+  editor_note INTEGER NOT NULL DEFAULT 0,  -- 1: an editor's note in a diary. Read, not searched:
+                                --   it has no vector and no row in passages_fts
   content    TEXT NOT NULL
 );
 CREATE INDEX idx_passages_scope ON passages(genre, kind);
@@ -720,6 +722,8 @@ class PackStats:
     passages: int = 0
     vectors: int = 0
     missing_vectors: int = 0
+    #: Diary passages that are an editor's note: in the pack, not searched.
+    editor_notes: int = 0
     bytes: int = 0
     sha256: str = ""
     #: The ``.vectors`` sidecar, when this pack has one.
@@ -1084,6 +1088,88 @@ def chunk_gap(source: str, end: int, next_start: int) -> str | None:
     return gap if "\n" not in gap else "\n" * min(2, gap.count("\n"))
 
 
+#: A bracket shorter than this is a word the editor supplied, "[he]", or a
+#: place, "[Sidenote: LONDON]". It is part of the diarist's sentence.
+EDITOR_NOTE_MIN_CHARS = 40
+
+#: A passage is an editor's note when no more than this share of it is the
+#: diarist's. At 0.1 the four diaries keep all but about 500 letters of their
+#: own text searchable; at 0.5 they would lose 40,000 (2026-12-23).
+EDITOR_NOTE_MAX_OWN = 0.1
+
+
+def editor_note_passages(entry: Sequence[str]) -> list[bool]:
+    """Which passages of one diary entry are an editor's note.
+
+    Notes stand in square brackets, and a long one runs over several passages
+    with no bracket in the middle ones, so the entry is read as a whole.
+    Modern questions match the notes, which are in modern words, before the
+    diary: "the coronation of Charles II" found 14 notes in its first 20
+    passages.
+
+    :param entry: The entry's passages, in reading order.
+    :returns: One flag per passage. All ``False`` when the entry's brackets
+        do not pair up, since nothing then says where a note ends.
+    """
+    noted = [0] * len(entry)
+    spans: list[tuple[int, int]] = []
+    opened: list[int] = []
+    starts: list[int] = []
+    position = 0
+    for text in entry:
+        starts.append(position)
+        for character in text:
+            if character == "[":
+                opened.append(position)
+            elif character == "]":
+                if not opened:
+                    return [False] * len(entry)
+                start = opened.pop()
+                if not opened and position - start + 1 >= EDITOR_NOTE_MIN_CHARS:
+                    spans.append((start, position + 1))
+            position += 1
+    if opened:
+        return [False] * len(entry)
+    for start, end in spans:
+        for index, text in enumerate(entry):
+            low, high = max(start, starts[index]), min(end, starts[index] + len(text))
+            noted[index] += max(0, high - low)
+    return [
+        bool(text) and len(text) - inside <= EDITOR_NOTE_MAX_OWN * len(text)
+        for text, inside in zip(entry, noted, strict=True)
+    ]
+
+
+def mark_editor_notes(con: sqlite3.Connection, kg_name: str) -> int:
+    """Set ``editor_note`` on the note passages of one diary.
+
+    Only dated chunks are read, so a book, which has brackets of its own, is
+    never marked.
+
+    :param con: The open passage pack.
+    :param kg_name: The diary whose entries to read.
+    :returns: How many passages were marked.
+    """
+    # Parts are named chunk_9, chunk_10: shorter names first, or 10 precedes 2.
+    rows = con.execute(
+        "SELECT rowid, timestamp, content FROM passages "
+        " WHERE kg_name = ? AND kind = 'chunk' AND timestamp IS NOT NULL "
+        " ORDER BY timestamp, length(file_path), file_path, char_start, rowid",
+        (kg_name,),
+    ).fetchall()
+    marked: list[tuple[int]] = []
+    start = 0
+    for end in range(1, len(rows) + 1):
+        if end < len(rows) and rows[end][1] == rows[start][1]:
+            continue
+        flags = editor_note_passages([row[2] for row in rows[start:end]])
+        marked += [(row[0],) for row, flag in zip(rows[start:end], flags, strict=True) if flag]
+        start = end
+    con.executemany("UPDATE passages SET editor_note = 1 WHERE rowid = ?", marked)
+    con.commit()
+    return len(marked)
+
+
 def fill_chunk_gaps(con: sqlite3.Connection, kg_name: str, corpus_root: Path) -> int:
     """Set ``gap_after`` on each chunk of *kg_name* from its source document.
 
@@ -1217,6 +1303,10 @@ def build_passage_pack(
             con.commit()
             stats.passages += written
             say(f"  {source.kg_name}: {written:,} passages")
+            notes = mark_editor_notes(con, source.kg_name)
+            if notes:
+                stats.editor_notes += notes
+                say(f"  {source.kg_name}: {notes:,} editor's notes, read but not searched")
             if corpus_root is not None:
                 gaps = fill_chunk_gaps(con, source.kg_name, corpus_root)
                 say(f"  {source.kg_name}: {gaps:,} chunk gaps from the source")
@@ -1228,14 +1318,20 @@ def build_passage_pack(
 
         # Synthetic sections are deliberately excluded: they have no source
         # vector, and counting them would report thousands of phantom misses.
+        # So are editor's notes, which are not searched.
         for node_id, rowid in con.execute(
-            "SELECT id, rowid FROM passages WHERE id NOT LIKE ?", (f"%{_PART_MARKER}%",)
+            "SELECT id, rowid FROM passages WHERE id NOT LIKE ? AND editor_note = 0",
+            (f"%{_PART_MARKER}%",),
         ):
             rowid_by_id[node_id] = rowid
 
         say("  building the FTS5 index over clean passage text…")
         con.executescript(_FTS_SCHEMA)
-        con.execute("INSERT INTO passages_fts(passages_fts) VALUES('rebuild')")
+        # Not 'rebuild', which indexes every row: the notes stay out.
+        con.execute(
+            "INSERT INTO passages_fts(rowid, content) "
+            "SELECT rowid, content FROM passages WHERE editor_note = 0"
+        )
         con.commit()
         _stamp(
             con,
@@ -2137,6 +2233,7 @@ def _manifest(report: ExportReport, bundle: BundlePaths, options: ExportOptions)
                 "passages": pack.passages,
                 "vectors": pack.vectors,
                 "passages_without_vectors": pack.missing_vectors,
+                "editor_notes": pack.editor_notes,
                 "sidecar": (
                     {
                         "name": pack.sidecar.name,

@@ -28,6 +28,7 @@ from gutenberg_kg.export_swift import (
     _truncate,
     build_golden,
     chunk_gap,
+    editor_note_passages,
     export_swift,
     fill_chunk_gaps,
     fts_match_expression,
@@ -842,6 +843,128 @@ class TestCrossDiaryIdCollisions:
         matrix, _ = read_vector_sidecar(out / "diaries.vectors")
         assert int(np.argmax(matrix[indexed["evelyn-volume-1:p:1"]])) == 3
         assert int(np.argmax(matrix[indexed["pepys-complete:p:1"]])) == 5
+
+
+NOTE = [
+    "I saw the King crowned. [The Barons of the Cinque Ports carried the canopy,",
+    "as they had done at every coronation since the Conquest, and",
+    "claimed the cloth as their fee.] And so home.",
+]
+
+
+class TestEditorNotes:
+    """An editor's note is in the pack to be read, and in neither search index."""
+
+    def test_a_note_is_followed_through_the_passages_it_spans(self):
+        # The middle passage holds no bracket at all.
+        assert editor_note_passages([NOTE[0], NOTE[1], "claimed the cloth as their fee.]"]) == [
+            False,
+            True,
+            True,
+        ]
+
+    def test_a_passage_that_is_mostly_the_diarists_stays(self):
+        assert editor_note_passages(NOTE) == [False, True, False]
+
+    def test_a_word_the_editor_supplied_is_not_a_note(self):
+        assert editor_note_passages(["[he] went to [Brentford]", "[Sidenote: LONDON]"]) == [
+            False,
+            False,
+        ]
+
+    def test_a_bracket_inside_a_note_does_not_end_it(self):
+        assert editor_note_passages(
+            ["[The Duke [of York] was then", "at sea with the fleet.]"]
+        ) == [
+            True,
+            True,
+        ]
+
+    def test_an_entry_whose_brackets_do_not_pair_is_left_alone(self):
+        assert editor_note_passages(["[A long note that the editor never closed,", "and so"]) == [
+            False,
+            False,
+        ]
+        assert editor_note_passages(["closed but never opened, a long way in.]"]) == [False]
+
+    @pytest.fixture
+    def annotated(self, bundle):
+        """The fixture diary plus one day whose tenth and later parts are a note."""
+        columns = ["id", "kind", "name", "text", "timestamp", "file_path", "char_start"]
+        day = "1661-04-23T00:00:00"
+        own = [f"Part {n} of what I saw." for n in range(9)]
+        parts = [*own, "Thence home. [The Barons of the Cinque Ports", "carried the canopy.]"]
+        rows = [
+            (f"n:{n}", "chunk", "April 23rd 1661", text, day, f"entry_0001_chunk_{n}.md", 0)
+            for n, text in enumerate(parts)
+        ]
+        rows.append(
+            (
+                "n:x",
+                "chunk",
+                "April 24th 1661",
+                "Waked with my head aching.",
+                day[:9] + "4",
+                None,
+                0,
+            )
+        )
+        _graph(
+            bundle / "diaries" / EVELYN_DIR / ".diarykg" / "graph.sqlite",
+            columns,
+            rows,
+            edges=False,
+        )
+        return bundle
+
+    def test_a_note_is_marked_and_kept_for_the_reader(self, annotated, tmp_path):
+        out = tmp_path / "swift"
+        report = export_swift(
+            ExportOptions(bundle=annotated, out=out, with_vectors=False, golden=False, force=True)
+        )
+        rows = _rows(out / "diaries.pack", "SELECT id, editor_note FROM passages")
+        # Read in part order: by name, chunk_10 would come before chunk_9's "[".
+        assert {r["id"] for r in rows if r["editor_note"]} == {"evelyn-volume-1:n:10"}
+        assert len(rows) == 14
+        pack = next(p for p in report.packs if p.name == "diaries.pack")
+        assert pack.editor_notes == 1
+
+    def test_a_note_is_not_in_the_word_index(self, annotated, tmp_path):
+        out = tmp_path / "swift"
+        export_swift(
+            ExportOptions(bundle=annotated, out=out, with_vectors=False, golden=False, force=True)
+        )
+        found = "SELECT p.id FROM passages_fts f JOIN passages p ON p.rowid = f.rowid WHERE passages_fts MATCH ?"
+        assert _rows(out / "diaries.pack", found, ("canopy",)) == []
+        assert [r["id"] for r in _rows(out / "diaries.pack", found, ("Barons",))] == [
+            "evelyn-volume-1:n:9"
+        ]
+
+    def test_a_books_brackets_are_not_notes(self, packs):
+        _, out = packs
+        assert _rows(out / "gutenberg.pack", "SELECT id FROM passages WHERE editor_note") == []
+
+    @pytest.mark.skipif(
+        find_spec("sqlite_vec") is None or find_spec("numpy") is None,
+        reason="vector packs need sqlite-vec (to read the source) and numpy",
+    )
+    def test_a_note_has_no_vector_and_is_not_counted_missing(self, annotated, tmp_path):
+        store = annotated / "diaries" / EVELYN_DIR / ".diarykg"
+        _seed_source_vectors(annotated, [(f"n:{n}", n) for n in range(11)], store=store)
+        out = tmp_path / "swift"
+        report = export_swift(ExportOptions(bundle=annotated, out=out, golden=False, force=True))
+        rows = _rows(
+            out / "diaries.pack",
+            "SELECT id, vector_index FROM passages WHERE kg_name LIKE 'evelyn%'",
+        )
+        assert {r["id"] for r in rows if r["vector_index"] is None} == {
+            "evelyn-volume-1:n:10",
+            "evelyn-volume-1:n:x",
+        }
+        pack = next(p for p in report.packs if p.name == "diaries.pack")
+        assert pack.vectors == 10
+        # n:x and the fixture's two Pepys passages have no source vector; the note is not one of them.
+        assert pack.missing_vectors == 3
 
 
 class TestChunkGaps:

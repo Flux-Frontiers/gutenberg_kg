@@ -13,6 +13,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from gutenberg_kg.cli.main import cli
+from gutenberg_kg.export_web_books import diary_chapters
 
 PASSAGES = (
     "CREATE TABLE passages (id TEXT, kg_name TEXT, kind TEXT, name TEXT, node_title TEXT, "
@@ -144,6 +145,18 @@ class TestExportWebBooks:
             {"title": "January 1, 1660", "text": "one a\n\none b"},
             {"title": "January 2, 1660", "text": "two"},
         ]
+
+    def test_diary_part_ten_follows_part_nine(self):
+        with sqlite3.connect(":memory:") as con:
+            con.row_factory = sqlite3.Row
+            con.execute(PASSAGES)
+            con.executemany(
+                "INSERT INTO passages (kg_name, kind, timestamp, file_path, char_start, content) "
+                "VALUES ('pepys', 'chunk', '1666-09-02T00:00', ?, 0, ?)",
+                [(f"entry_0009_chunk_{n}.md", str(n)) for n in range(12)],
+            )
+            (entry,) = diary_chapters(con, "pepys")
+        assert entry["text"].split() == [str(n) for n in range(12)]
 
     def test_reports_books_without_text_and_removes_stale_files(self, tmp_path: Path):
         out = tmp_path / "books"
