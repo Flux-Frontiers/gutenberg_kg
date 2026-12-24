@@ -54,6 +54,17 @@ class TestDiaryBrowse:
             "next_id": "1773-08-18T00:00",
         }
 
+    def test_part_ten_follows_part_nine(self, tmp_path: Path):
+        graph = _diary(tmp_path)
+        with sqlite3.connect(str(graph)) as con:
+            con.executemany(
+                "INSERT INTO nodes VALUES (?, 'chunk', ?, 0, ?, '1666-09-02T00:00')",
+                [(f"f{n}", f"entry_0009_chunk_{n}.md", str(n)) for n in range(12)],
+            )
+        entry = diary_chapter(graph, "1666-09-02T00:00")
+        assert entry is not None
+        assert entry["text"].split() == [str(n) for n in range(12)]
+
     def test_unknown_entry_is_none(self, tmp_path: Path):
         assert diary_chapter(_diary(tmp_path), "1773-08-01T00:00") is None
 
