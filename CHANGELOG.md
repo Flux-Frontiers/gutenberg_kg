@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-24
+
 ### Changed
 
 - **Editor's notes in the diaries are read but not searched.** `export-swift`
@@ -18,6 +20,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   diary: 14 of the first 20 passages for "the coronation of Charles II". The
   36 days whose brackets do not pair are left as they were. The worker's own
   diary search is unchanged. Needs a new export; no index is rebuilt.
+- **The on-device guide describes the `editor_note` column** (#333), in "The
+  pack schema" of `docs/ON_DEVICE.md`.
+- **kg-rag 0.28.0.** The floor, the lock and the worker image's pin move from
+  0.27.0.
 
 ### Fixed
 

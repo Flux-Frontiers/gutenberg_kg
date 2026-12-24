@@ -83,7 +83,7 @@ requires-poetry = "==2.4.3"
 # ---------------------------------------------------------------------------
 [project]
 name = "gutenberg-kg"
-version = "1.46.2"
+version = "1.47.0"
 description = "The Knowledge Press — universal ingestion engine for digitized text corpora"
 readme = "README.md"
 license = "Elastic-2.0"
@@ -133,7 +133,7 @@ kgdeps = [
     #
     # The floor still moves with doc-kg's: kg-rag needs transformers>=5.5.0,
     # which older doc-kg pins (transformers<4.57) contradict.
-    "kg-rag>=0.27.0",
+    "kg-rag>=0.28.0",
 ]
 viz = [
     "plotly>=7.1.0",
