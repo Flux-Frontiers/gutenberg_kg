@@ -165,6 +165,9 @@ _END_OF_DIARY_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Pepys: the heading of the transcriber's list of quotable lines.
+_BOOKMARKS_RE = re.compile(r"^ETEXT EDITOR.S BOOKMARKS\b")
+
 # Shared: a bare footnote reference ("[4]"). The footnotes themselves
 # ("[Footnote 4: ...]", Pepys's "--[...]") stay in the entry they annotate.
 _NOTE_MARKER_RE = re.compile(r"\[\d{1,3}\]")
@@ -180,13 +183,43 @@ _EVELYN_YEAR_ONLY_BEFORE = 1632
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class Note:
+    """An editor's note or footnote cut out of an entry.
+
+    :param offset: Where in the entry's ``content`` the note stood.
+    :param cut: The text taken out, with the spaces and ``--`` that led into it.
+    """
+
+    offset: int
+    cut: str
+
+    @property
+    def text(self) -> str:
+        """The note alone, brackets included."""
+        return self.cut[self.cut.index("[") :]
+
+
 @dataclass
 class ParsedEntry:
-    """One dated diary entry extracted from a Gutenberg diary markdown."""
+    """One dated diary entry extracted from a Gutenberg diary markdown.
+
+    ``content`` is the diarist's text alone: it is what gets split, embedded
+    and searched. The notes are kept beside it for the reader.
+    """
 
     timestamp: datetime
     content: str
     source_line: int
+    notes: tuple[Note, ...] = ()
+
+    @property
+    def original(self) -> str:
+        """The entry as the source prints it, notes back in their places."""
+        text = self.content
+        for note in reversed(self.notes):
+            text = text[: note.offset] + note.cut + text[note.offset :]
+        return text
 
 
 # ---------------------------------------------------------------------------
@@ -204,6 +237,86 @@ def _clean(text: str) -> str:
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n+", " ", text)
     return text.strip()
+
+
+#: A top-level bracket this long, both brackets counted, is a note. Shorter
+#: ones are words the editor supplied inside a sentence ("[he]", "[Brentford]")
+#: and stay in it.
+NOTE_MIN_CHARS = 40
+_NOTE_KIND_RE = re.compile(r"\[(?:Footnote|Sidenote|Illustration)\b")
+
+# Brackets the source prints wrongly, found by reading each entry (2026-12-23).
+# Keyed by format and date; each pair is (text as printed, text as meant) and
+# must occur once in the entry. An entry whose brackets still do not pair
+# fails the parse, so a new one is read and added here.
+_BRACKET_CORRECTIONS: dict[tuple[str, tuple[int, int, int]], tuple[tuple[str, str], ...]] = {
+    # A parenthesis opened with a bracket inside a note.
+    ("pepys", (1660, 3, 16)): (("[‘Exit tyrannus", "(‘Exit tyrannus"),),
+    ("pepys", (1662, 7, 26)): (("[‘Continuation of Life", "(‘Continuation of Life"),),
+    # A footnote that runs to the end of the day with no closing bracket.
+    ("boswell", (1773, 8, 19)): (("readily answered.' &c.", "readily answered.' &c.]"),),
+    # A closing bracket with nothing to close.
+    ("boswell", (1773, 10, 23)): (("poor old Morel],", "poor old Morel,"),),
+    ("boswell", (1773, 11, 11)): (("birth-place of the king?]", "birth-place of the king?"),),
+}
+
+
+def cut_notes(text: str) -> tuple[str, tuple[Note, ...]]:
+    """Take the editor's notes and footnotes out of one entry.
+
+    Brackets are matched through the whole entry, since a note can run over
+    several paragraphs. A top-level bracket is a note when it is
+    :data:`NOTE_MIN_CHARS` long or begins Footnote, Sidenote or Illustration.
+    The spaces before a note go with it, and so does a ``--`` that led into it.
+
+    :param text: The entry's text, already joined into one line.
+    :return: The diarist's text, and the notes with their places in it.
+    :raises ValueError: If the entry's brackets do not pair up.
+    """
+    opened: list[int] = []
+    spans: list[tuple[int, int]] = []
+    for position, character in enumerate(text):
+        if character == "[":
+            opened.append(position)
+        elif character == "]":
+            if not opened:
+                raise ValueError(f"closing bracket with no opening at {position}")
+            start = opened.pop()
+            if not opened and (
+                position - start + 1 >= NOTE_MIN_CHARS or _NOTE_KIND_RE.match(text, start)
+            ):
+                spans.append((start, position + 1))
+    if opened:
+        raise ValueError(f"bracket opened at {opened[0]} never closes")
+
+    kept: list[str] = []
+    notes: list[Note] = []
+    last = length = 0
+    for start, end in spans:
+        lead = start
+        while lead > last and text[lead - 1] == " ":
+            lead -= 1
+        if text[max(last, lead - 2) : lead] == "--":
+            lead -= 2
+            while lead > last and text[lead - 1] == " ":
+                lead -= 1
+        if lead == 0:  # a note that opens the entry takes the space after it
+            while end < len(text) and text[end] == " ":
+                end += 1
+        kept.append(text[last:lead])
+        length += lead - last
+        notes.append(Note(offset=length, cut=text[lead:end]))
+        last = end
+    kept.append(text[last:])
+    return "".join(kept), tuple(notes)
+
+
+def _is_date(year: int, month: int, day: int) -> bool:
+    try:
+        datetime(year, month, day)
+    except ValueError:
+        return False
+    return True
 
 
 def _month_num(name: str) -> int | None:
@@ -245,6 +358,9 @@ class BaseDiaryParser(ABC):
 
     requires_section_header: bool = False
 
+    #: Format name, the key into :data:`_BRACKET_CORRECTIONS`.
+    fmt: str = ""
+
     #: Undated opening text that is the diarist's own: a line matching the
     #: pattern, before any dated entry, starts an entry on the given
     #: ``(year, month, day)``; with ``keep_line`` False the line itself (a
@@ -270,13 +386,25 @@ class BaseDiaryParser(ABC):
             if not current_lines or current_day == 0:
                 return None
             content = _clean("\n".join(current_lines))
-            if len(content) < 5:
-                return None
+            ts = datetime(current_year, current_month, current_day)
+            fixes = _BRACKET_CORRECTIONS.get((self.fmt, (ts.year, ts.month, ts.day)), ())
+            for printed, meant in fixes:
+                if content.count(printed) != 1:
+                    raise ValueError(f"{ts.date()}: bracket correction {printed!r} does not apply")
+                content = content.replace(printed, meant)
             try:
-                ts = datetime(current_year, current_month, current_day)
-            except ValueError:
+                content, notes = cut_notes(content)
+            except ValueError as exc:
+                raise ValueError(
+                    f"{ts.date()} (line {current_start}): {exc}; read the entry and "
+                    "add it to _BRACKET_CORRECTIONS"
+                ) from exc
+            # An entry that is all note keeps its place, or the note is lost.
+            if len(content) < 5 and not notes:
                 return None
-            return ParsedEntry(timestamp=ts, content=content, source_line=current_start)
+            return ParsedEntry(
+                timestamp=ts, content=content, source_line=current_start, notes=notes
+            )
 
         bracket_depth = 0
         after_blank = True
@@ -294,6 +422,17 @@ class BaseDiaryParser(ABC):
             # notes and appendices are accumulated into the final entry.
             if depth_at_start == 0 and in_diary and _END_OF_DIARY_RE.match(line):
                 break
+
+            # The transcriber's list of quotable lines after each Pepys year:
+            # not the diary. Left in, it joins 31 December, and a search for
+            # a famous line finds that day. Skip to the next section or date.
+            if depth_at_start == 0 and _BOOKMARKS_RE.match(line):
+                entry = _flush()
+                if entry:
+                    yield entry
+                current_lines = []
+                current_day = 0
+                continue
 
             # Section header (e.g. JANUARY 1660)
             if depth_at_start == 0:
@@ -330,6 +469,10 @@ class BaseDiaryParser(ABC):
                 result = self._match_date(
                     line, current_month, current_year, paragraph_start=paragraph_start
                 )
+                if result is not None and not _is_date(result[2], result[1], result[0]):
+                    # "31st, Sir Richard Stayner..." inside a February note:
+                    # not a day, and the text belongs to the entry it is in.
+                    result = None
                 if result is not None:
                     day, month, year, rest = result
                     entry = _flush()
@@ -374,6 +517,7 @@ class PepysParser(BaseDiaryParser):
     """Pepys format: ALL-CAPS MONTH YEAR headers + ``Month Nth.`` entries."""
 
     requires_section_header = True
+    fmt = "pepys"
 
     def _match_section(self, line: str) -> tuple[int, int] | None:
         m = _SECTION_RE.match(line)
@@ -426,6 +570,7 @@ class EvelynParser(BaseDiaryParser):
     year-only paragraphs before 1632 are filed under 1 January of that year.
     """
 
+    fmt = "evelyn"
     opening = (re.compile(r"^DIARY OF JOHN EVELYN\.$"), (1620, 10, 31), False)
 
     def _match_section(self, line: str) -> tuple[int, int] | None:
@@ -459,6 +604,7 @@ class BoswellParser(BaseDiaryParser):
     dedication, is filed under 14 August 1773, the day Johnson arrived.
     """
 
+    fmt = "boswell"
     opening = (re.compile(r'^"He was of an admirable pregnancy of wit'), (1773, 8, 14), True)
 
     def __init__(self, anchor_year: int = 1773) -> None:

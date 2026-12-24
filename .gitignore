@@ -126,6 +126,7 @@ assets/code_kg_arch_*.png
 
 entry_*.md
 .diary_source.psv
+.diary_notes.json
 .diary_source_chunks.pkl
 
 # Ignore .claude contents except shared project files: skills and
@@ -184,6 +185,7 @@ bundles/*
 **/.diarykg/*.db
 **/.diarykg/models
 **/.diarykg/corpus
+**/.diarykg/notes.json
 
 # Ingest reports -- one is written per real `gutenkg ingest` run, so routine
 # partial rebuilds would otherwise pile up in the diff. They are good

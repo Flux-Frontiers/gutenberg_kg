@@ -14,6 +14,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+from gutenberg_kg.diary.notes import place_notes, read_notes
+
 
 def format_diary_date(timestamp: str) -> str:
     """Render an entry timestamp for reading, e.g. ``"August 15, 1773"``.
@@ -74,7 +76,14 @@ def diary_chapter(graph: Path, timestamp: str) -> dict | None:
             "ORDER BY length(file_path), file_path, char_start",
             (timestamp,),
         )
-        text = "\n\n".join(r[0] or "" for r in rows)
+        passages = [r[0] or "" for r in rows]
+    # The editor's notes were cut before the day was split; each comes back
+    # as a paragraph of its own after the passage it was cut from.
+    notes = read_notes(graph.parent).get(timestamp, [])
+    places, _ = place_notes(passages, notes)
+    for place, note in sorted(zip(places, notes, strict=True), key=lambda p: p[0], reverse=True):
+        passages.insert(place + 1, note["text"])
+    text = "\n\n".join(passages)
     index = stamps.index(timestamp)
     return {
         "title": format_diary_date(timestamp),

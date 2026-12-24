@@ -9,6 +9,7 @@ Pipeline
 --------
 ① ``.md`` → ``.diary_source.psv`` — the Gutenberg-specific date parsing in
   :mod:`gutenberg_kg.diary.parser` (format selected per book via ``.diary_format``).
+  The editor's notes are cut out and written to ``.diary_notes.json``.
 ② ``.diary_source.psv`` → ``.diary/`` — native ``diary_transformer`` chunking.
 
 Stage ③ (``.diary/`` → ``.diarykg/``) is handled separately by
@@ -27,6 +28,7 @@ from pathlib import Path
 
 from gutenberg_kg.build_diaries import fmt_duration, list_diary_dirs
 from gutenberg_kg.diary.audit import chunk_coverage
+from gutenberg_kg.diary.notes import NOTES_FILE_NAME, write_notes
 from gutenberg_kg.diary.parser import get_parser, write_psv
 
 DIARY_DIR_NAME = ".diary"
@@ -124,6 +126,8 @@ def chunk_diary(diary_dir: Path, opts: ChunkDiariesOptions) -> ChunkResult:
     try:
         parsed = list(get_parser(fmt).parse(md_file))
         n_entries = write_psv(parsed, psv_path)
+        # The PSV holds the diarist's text; the notes cut from it go beside it.
+        write_notes(parsed, diary_dir / NOTES_FILE_NAME)
     except Exception as exc:  # noqa: BLE001
         return ChunkResult(
             name=name,

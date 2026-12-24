@@ -18,9 +18,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   diary: 14 of the first 20 passages for "the coronation of Charles II". The
   36 days whose brackets do not pair are left as they were. The worker's own
   diary search is unchanged. Needs a new export; no index is rebuilt.
+- **Editor's notes are cut from a diary before it is split.** The parser
+  follows the square brackets through each dated entry and takes out every
+  note of 40 characters or more, and every Footnote, Sidenote and
+  Illustration: 877 in Pepys, 467 in Evelyn, 117 in Boswell. `content` is the
+  diarist's text alone, and it is what gets split, embedded and searched. The
+  notes go to `.diary_notes.json`, copied into `.diarykg/notes.json`;
+  `export-swift` and the worker's diary reader put each one back as a
+  paragraph of its own after the passage it was cut from. No searchable
+  passage then holds a note (857 did). Five entries whose brackets do not
+  pair are corrected by a table; a new one fails the parse. Needs the four
+  diaries rebuilt and a new export. Search alone is not better for it: of 47
+  test questions the right day is in the first ten for 29, against 32.
 
 ### Fixed
 
+- **The transcriber's lists of quotable lines are no longer part of Pepys.**
+  Each year ended with an "ETEXT EDITOR'S BOOKMARKS" list that joined 31
+  December, so a search for a famous line found that day.
+- **Text after a date that cannot be is kept.** "31st, Sir Richard Stayner..."
+  inside the entry for 20 February 1662 opened a day that does not exist, and
+  the text was dropped.
 - **Long diary days read in order.** A day of more than ten parts was joined
   in name order, so part 10 came before part 2: 160 of the 5,814 days in the
   four diaries. The worker's reader and `export-web-books` now put the parts
