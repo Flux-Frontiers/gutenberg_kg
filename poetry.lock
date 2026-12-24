@@ -2053,15 +2053,15 @@ torch = ["torch"]
 
 [[package]]
 name = "kg-rag"
-version = "0.27.0"
+version = "0.28.0"
 description = "Orchestration layer for the KGRAG(tm) components."
 optional = true
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 markers = "extra == \"kgdeps\""
 files = [
-    {file = "kg_rag-0.27.0-py3-none-any.whl", hash = "sha256:e9a8d4ec1745894dd3495c4c54ad1e683b3275935015ff97ee8d45ec110ac23c"},
-    {file = "kg_rag-0.27.0.tar.gz", hash = "sha256:c36634cbbb5d9fefbc950c8004103d78fd15b050c2c3f75e148771aa9f047b26"},
+    {file = "kg_rag-0.28.0-py3-none-any.whl", hash = "sha256:96f226db101bf62a3170bf4aa84efe1a7122a6c26e347f93b4e08085f87c5709"},
+    {file = "kg_rag-0.28.0.tar.gz", hash = "sha256:b7558735bc527fcdb8ca3868747cd124fcbf78ff744dfa07fd1629cf4638bbb4"},
 ]
 
 [package.dependencies]
@@ -6871,4 +6871,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "59056eb426655404b939c5b51bedc5b7f0d486868a97e46a70a968d7afec3bdc"
+content-hash = "e62e07d311291a8ba14414a57e36f651850e45633d8bdf7332623bdb8d907a6f"
