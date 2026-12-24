@@ -140,6 +140,14 @@ four diaries merged into `diaries.pack`. The prefix keeps the id unique while
 leaving it an opaque string, which is all either retrieval engine treats it
 as.
 
+`editor_note` is 1 on a diary passage that is nine-tenths or more editor's
+note, counted by following the square brackets through each diary day. Such a
+passage has no vector (`vector_index` is NULL) and no row in the word index,
+so neither search finds it, and it stays in the pack for the reader. Notes
+are in modern words and came before the diarist's own text in search. A day
+whose brackets do not pair is left unmarked. The worker's diary search does
+not use this column.
+
 The dense query is one join against a dense row index:
 
 ```sql
