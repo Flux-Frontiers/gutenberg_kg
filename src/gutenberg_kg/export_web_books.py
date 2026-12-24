@@ -140,10 +140,11 @@ def diary_chapters(con: sqlite3.Connection, kg_name: str) -> list[dict]:
     :param kg_name: The diary's slug, :func:`gutenberg_kg.diary_meta.diary_slug`.
     :returns: ``[{"title", "text"}, ...]``, one per distinct timestamp.
     """
+    # Parts are named chunk_9, chunk_10: shorter names first, or 10 precedes 2.
     rows = con.execute(
         "SELECT timestamp, content FROM passages "
         "WHERE kg_name=? AND kind='chunk' AND timestamp IS NOT NULL "
-        "ORDER BY timestamp, file_path, char_start",
+        "ORDER BY timestamp, length(file_path), file_path, char_start",
         (kg_name,),
     )
     entries: dict[str, list[str]] = {}

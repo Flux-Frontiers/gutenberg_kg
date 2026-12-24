@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Long diary days read in order.** A day of more than ten parts was joined
+  in name order, so part 10 came before part 2: 160 of the 5,814 days in the
+  four diaries. The worker's reader and `export-web-books` now put the parts
+  in number order. The indexes do not need a rebuild; the web books need a
+  new export.
+
 ## [1.46.2] - 2026-12-22
 
 ### Fixed

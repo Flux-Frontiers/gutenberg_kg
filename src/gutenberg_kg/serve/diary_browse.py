@@ -68,9 +68,10 @@ def diary_chapter(graph: Path, timestamp: str) -> dict | None:
         stamps = _timestamps(con)
         if timestamp not in stamps:
             return None
+        # Parts are named chunk_9, chunk_10: shorter names first, or 10 precedes 2.
         rows = con.execute(
             "SELECT text FROM nodes WHERE kind = 'chunk' AND timestamp = ? "
-            "ORDER BY file_path, char_start",
+            "ORDER BY length(file_path), file_path, char_start",
             (timestamp,),
         )
         text = "\n\n".join(r[0] or "" for r in rows)
