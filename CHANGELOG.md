@@ -8,6 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The worker's guide prompt matches The Knowledge Press 2.2.1.**
+  `GUIDE_SYSTEM` takes the app's new text: answer first, gather the details by
+  subject, never copy a passage's label, and give dates only when the reader
+  asks when. Answers are about a quarter shorter on both worker models.
+
 ## [1.47.0] - 2026-12-24
 
 ### Changed
