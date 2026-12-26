@@ -1,29 +1,22 @@
-# Release Notes -- v1.47.0
+# Release Notes -- v1.47.1
 
-> Released: 2026-12-24
+> Released: 2026-12-26
 
 ### Changed
 
-- **Editor's notes in the diaries are read but not searched.** `export-swift`
-  follows the square brackets through each diary day and marks a passage that
-  is nine-tenths or more note (`passages.editor_note`): 1,131 of 34,747. A
-  marked passage has no vector and no row in the word index, and stays in the
-  pack for the reader. Notes are in modern words, so they came before the
-  diary: 14 of the first 20 passages for "the coronation of Charles II". The
-  36 days whose brackets do not pair are left as they were. The worker's own
-  diary search is unchanged. Needs a new export; no index is rebuilt.
-- **The on-device guide describes the `editor_note` column** (#333), in "The
-  pack schema" of `docs/ON_DEVICE.md`.
-- **kg-rag 0.28.0.** The floor, the lock and the worker image's pin move from
-  0.27.0.
-
-### Fixed
-
-- **Long diary days read in order.** A day of more than ten parts was joined
-  in name order, so part 10 came before part 2: 160 of the 5,814 days in the
-  four diaries. The worker's reader and `export-web-books` now put the parts
-  in number order. The indexes do not need a rebuild; the web books need a
-  new export.
+- **The worker's guide prompt matches The Knowledge Press 2.2.1.**
+  `GUIDE_SYSTEM` takes the app's new text: answer first, gather the details by
+  subject, never copy a passage's label, and give dates only when the reader
+  asks when. Answers are about a quarter shorter on both worker models.
+- **The worker's diary search no longer trusts the model's guess at a date.**
+  The answer model used to guess the dates a question was about, and the
+  search looked only inside them, so a wrong guess hid the right day. Now the
+  search without dates and the search inside the guess are woven into one
+  list of 40 entries, the model sees each entry with the date it was written
+  and picks those that answer, and the picked days lead the results. On 44
+  questions with known dates the right day reached the first 12 passages for
+  35 with Qwen3 8B (24 before) and 37 with Qwen4 35B (32 before). The pick
+  adds about 3 seconds, only to questions that name a diarist or a date.
 
 ---
 
