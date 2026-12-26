@@ -45,7 +45,7 @@ run. Piped or logged output, or `--plain`, prints plain text instead.
 | `--turns` | `8` | Total turns, both books together (2-40). |
 | `--k` | `6` | Passages retrieved per turn. |
 | `--backend` | `$SYNTH_BACKEND`, then `omlx` | `omlx`, `ollama` or `openai`. |
-| `--model` | `Qwen3.8-27B-4bit` on omlx, else the backend's default | Model id. On omlx, `SYNTH_MODEL` does not apply. |
+| `--model` | `$MOOT_MODEL`, then `Qwen4-35B-A3B-oQ4e-mtp` on omlx, else the backend's default | Model id. On omlx, `SYNTH_MODEL` does not apply. |
 | `--temperature` | `0.6` | Sampling temperature. |
 | `--worker` | `$KGRAG_ENDPOINT`, then `http://localhost:8000` | Worker URL. |
 | `--out` | print only | Write the JSON transcript. |
@@ -58,8 +58,9 @@ Backend settings: `omlx` reads `SYNTH_ENDPOINT` (default
 reads it from `HANDLER_SECRET`.
 
 Model size matters. A 4B model such as `Qwen3-4B-Instruct-2507-MLX-8bit` is
-about three times faster than the 27B default but quotes its book far less
-reliably, so more of its quotes end up corrected or unquoted.
+much lighter than the defaults but quotes its book far less reliably, so more of
+its quotes end up corrected or unquoted. [Models](MODELS.md#moots) has the
+measurements.
 
 ## How a turn is made
 
@@ -145,9 +146,10 @@ one turn at a time, and may stop it.
 The model call uses the worker's own synthesis backend. A request may name a
 model but not a backend, and the default model is chosen as for
 `gutenkg converse`. A turn takes as long as the model needs: about 5 to 12
-seconds with a 4B model on oMLX, longer with the 27B default. A worker holds
-at most 4 live moots in memory. One left unasked for 30 minutes is dropped, a
-full table drops the least recently used, and a restart ends them all. An
+seconds with a 4B model on oMLX, and about 7 with Qwen4 or 14 with Gemma 4 12B
+on an M4 Pro. A worker holds at most 4 live moots in memory. One left unasked
+for 30 minutes is dropped, a full table drops the least recently used, and a
+restart ends them all. An
 error comes back as RunPod's `{"status": "FAILED", "error": ...}`. A backend
 failure leaves the moot in place, so the turn can be asked for again.
 

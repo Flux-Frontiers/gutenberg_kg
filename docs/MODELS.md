@@ -9,7 +9,8 @@ a default model is missing from it.
 | Job | Default model | Download | Setting | Install |
 | --- | --- | --- | --- | --- |
 | Answers, and rewriting a passage into an image prompt | `Qwen3-8B-MLX-4bit` | 4.4 GB | `VLLM_MODEL` in `docker/.env` | `make models` |
-| Moots | `Qwen3.8-27B-4bit` | 16.1 GB | `MOOT_MODEL` in `docker/.env` | See [Moots](#moots) |
+| Moots, 48 GB or more | `Qwen4-35B-A3B-oQ4e-mtp` | 35.2 GB | `MOOT_MODEL` in `docker/.env` | `make models` |
+| Moots, under 48 GB | `gemma-4-12B-it-4bit` | 6.7 GB | `MOOT_MODEL` in `docker/.env` | `make models` |
 | Pictures | `mlx-community/flux2-klein-4b-4bit` (FLUX.2 Klein) | 4.6 GB | `IMAGE_MODEL`, read by the image server | `make models` |
 | Search | `BAAI/bge-small-en-v1.5` | about 130 MB | Fixed | Included in the worker image |
 
@@ -48,12 +49,12 @@ make down && make up
 `make models` picks from these tiers, which are defined in
 `scripts/model_tiers.json`:
 
-| Tier | Memory | Model | Download |
-| --- | --- | --- | --- |
-| small | 16 GB or less | `Qwen3-8B-MLX-4bit` | 4.4 GB |
-| medium | 18-24 GB | `Qwen3-8B-MLX-4bit` | 4.4 GB |
-| large | 32-36 GB | `Qwen3.8-27B-4bit` | 16.1 GB |
-| xl | 48 GB or more | `Qwen3.6-35B-A3B-oQ4e-mtp` | 22.2 GB |
+| Tier | Memory | Answer model | Moot model | Download |
+| --- | --- | --- | --- | --- |
+| small | 16 GB or less | `Qwen3-8B-MLX-4bit` | `gemma-4-12B-it-4bit` | 11.1 GB |
+| medium | 18-24 GB | `Qwen3-8B-MLX-4bit` | `gemma-4-12B-it-4bit` | 11.1 GB |
+| large | 32-36 GB | `Qwen3.8-27B-4bit` | `gemma-4-12B-it-4bit` | 22.8 GB |
+| xl | 48 GB or more | `Qwen3.6-35B-A3B-oQ4e-mtp` | `Qwen4-35B-A3B-oQ4e-mtp` | 57.4 GB |
 
 To use the 8B on a larger Mac, name it with `MODEL=` as shown above; this also
 makes it the moot model. For speed and quality measurements, see
@@ -63,11 +64,30 @@ Before you delete a model from oMLX, check that `docker/.env` does not name it.
 
 ## Moots
 
-When `MOOT_MODEL` is empty, moots use `Qwen3.8-27B-4bit`. `make models` sets
-`MOOT_MODEL` to the 8B on Macs with 24 GB or less, where the 27B does not fit.
-On larger Macs it leaves `MOOT_MODEL` empty, and on the xl tier it does not
-download the 27B. Install `mlx-community/Qwen3.8-27B-4bit` in oMLX, or set
-`MOOT_MODEL` to a model you have.
+`make models` downloads the moot model for this Mac's memory and names it in
+`MOOT_MODEL`. When `MOOT_MODEL` is empty, moots use `Qwen4-35B-A3B-oQ4e-mtp`, which
+needs a Mac of 48 GB or more.
+
+The Qwen4 build ships Python code for its tokenizer. If oMLX refuses to load it,
+turn on **Trust Remote Code** in the model's settings in oMLX, which lets that
+code run, and run `make models` again.
+
+Measured 2026-12-26 on a 64 GB M4 Pro, six moots of eight turns per model:
+
+| Model | Turn, median | Exact quotes, first draft | Turns left ungrounded | In memory |
+| --- | --- | --- | --- | --- |
+| `Qwen4-35B-A3B-oQ4e-mtp` | 6.8 s | 113/133 (85%) | 8/48 (17%) | 22.7 GB |
+| `Qwen3.8-27B-4bit` | 28.6 s | 117/142 (82%) | 12/48 (25%) | 16.2 GB |
+| `gemma-4-12B-it-4bit` | 13.9 s | 139/163 (85%) | 15/48 (31%) | 6.7 GB |
+| `Qwen3.5-9B-MLX-4bit` | 12.8 s | 162/252 (64%) | 30/48 (62%) | 6.2 GB |
+| `Qwen3-8B-MLX-4bit` | 10.3 s | 6/38 (16%) | 35/48 (73%) | 4.4 GB |
+
+- An ungrounded turn failed the citation and quote check even after its retry.
+- The first three are too close to rank on exact quotes.
+- The 8B often put a whole reply in quotation marks, which counts as one
+  misquote.
+- oMLX kept part of Qwen4 on SSD: a full load needs 37 GB and it allowed 34.1.
+- Gemma has not been measured on a Mac of 16 or 24 GB.
 
 ### Compare moot models
 
@@ -79,7 +99,7 @@ oMLX running, and with the models already in oMLX:
 
 ```bash
 python scripts/bench_moot_models.py --out ~/moot-bench \
-    --model Qwen3.8-27B-4bit --model Qwen4-35B-A3B-oQ4e-mtp
+    --model gemma-4-12B-it-4bit --model Qwen4-35B-A3B-oQ4e-mtp
 ```
 
 For a quick look, add `--moots 2`. A run that stops carries on from its saved
@@ -97,23 +117,11 @@ Read the report in this order:
   quote.
 - **Turn, median** is what a listener waits for, retries included.
 
-Candidates to compare. None has been measured on moots yet, and the sizes are
-the models' weights, so allow a few GB more for the running model:
-
-| Mac | Model | In memory | Notes |
-| --- | --- | --- | --- |
-| 48 GB or more | `mlx-community/Qwen3.8-27B-4bit` | 16.1 GB | The default now |
-| 48 GB or more | `Jundot/Qwen3.8-27B-oQ4e-mtp` | 16 GB | The same model, faster: it answered in 6-11 s against 12-18 s |
-| 48 GB or more | `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` | 35.2 GB, or about 22.4 GB with SSD N-gram Offload | See below |
-| 24 GB | `Jundot/Qwen4-35B-A3B-oQ2.5h-mtp` | 15.1 GB with SSD N-gram Offload | See below. Tight: oMLX had about 14 GB free on the 24 GB Mac, so stop FLUX and shrink Docker's VM |
-| 16-24 GB | `Qwen/Qwen3-8B-MLX-4bit` | 4.4 GB | What `make models` sets now |
-| 16-24 GB | `mlx-community/Qwen3.5-9B-MLX-4bit` | 6.0 GB | Made more errors than the 8B in worker answers; its quoting is untested |
-| 16-24 GB | `mlx-community/gemma-4-12B-it-4bit` | 6.7 GB | |
-
-The Jundot Qwen4 build needs oMLX 0.8.6rc2 or later and **Trust Remote Code**
-turned on in the model's settings, which runs Python code from the model's
-repository. SSD N-gram Offload saves 12.8 GB, but oMLX's own code expects about 2.5 times
-slower replies with it, so leave it off when the whole model fits.
+Not yet compared, for a 24 GB Mac: `Jundot/Qwen4-35B-A3B-oQ2.5h-mtp`, 15.1 GB
+with SSD N-gram Offload. It is a tight fit: oMLX had about 14 GB free on the
+24 GB Mac, so stop FLUX and shrink Docker's VM. It needs oMLX 0.8.6rc2 or later
+and **Trust Remote Code** turned on in the model's settings, which runs Python
+code from the model's repository.
 
 A model quotes the same on any Mac, so the small models' accuracy can be
 measured on a large one. Speed, and whether a model fits, must be measured on

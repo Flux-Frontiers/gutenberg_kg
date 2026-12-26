@@ -255,7 +255,8 @@ def models_doc_problems(table: dict) -> list[str]:
         return found.group(1) if found else f"<{name} not found in {path.name}>"
 
     moot = constant(ENTMOOT, "DEFAULT_MODEL")
-    wanted = {tier["llm_id"] for tier in table["tiers"].values()} | {
+    tiers = table["tiers"].values()
+    wanted = {tier[key] for tier in tiers for key in ("llm_id", "moot_model")} | {
         table["image_model"]["repo"],
         moot,
         constant(MODEL_SETUP, "EMBED_MODEL"),

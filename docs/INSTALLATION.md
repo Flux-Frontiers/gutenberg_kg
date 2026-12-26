@@ -438,12 +438,13 @@ container logs gutenberg-worker 2>&1 | rg "Invalid API key"   # Apple
 #### Choosing a model
 
 [Models](MODELS.md) lists every model the project uses. The quickest way to set
-this up is `make models`. It picks the model that fits
-this Mac's memory, downloads it into oMLX and sets it as the worker's default.
+this up is `make models`. It picks the answer model and the
+[moot model](MODELS.md#moots) that fit this Mac's memory, downloads them into
+oMLX and sets them as the worker's defaults.
 It works with oMLX only, on Apple Silicon. Install oMLX, start it on port 8080 (see
 above), and set `VLLM_API_KEY` in `docker/.env` to its key before you run it.
-With oMLX not running, it downloads the model and writes `docker/.env` without
-testing the model.
+With oMLX not running, it downloads the models and writes `docker/.env` without
+testing them.
 
 ```bash
 make models                 # pick from this Mac's memory
@@ -454,17 +455,17 @@ make models IMAGES=openai   # render images with OpenAI instead of FLUX
 make down && make up        # then restart the stack
 ```
 
-It downloads the model into `<org>/<name>` under the directory oMLX scans (the
+It downloads each model into `<org>/<name>` under the directory oMLX scans (the
 first of `model.model_dirs` in `~/.omlx/settings.json`, else `~/.omlx/models`)
 and has oMLX rescan its models; a model oMLX already serves is not downloaded again. It then sends
-one short request, so a model oMLX refuses to load fails here with oMLX's own
+each one short request, so a model oMLX refuses to load fails here with oMLX's own
 message and `docker/.env` is left as it was. Next it writes `VLLM_MODEL`,
 `MOOT_MODEL` and `IMAGE_IDLE_UNLOAD_S` to `docker/.env`, after backing the file
 up, and downloads the FLUX image model (4.6 GB) unless it is cached or you passed
 `IMAGES=openai`. Last, it pulls the worker image. It reports Docker's memory and oMLX's memory guard but
 does not change them. The tiers are in `scripts/model_tiers.json`:
 
-| Tier | Memory | Model | Size | Basis |
+| Tier | Memory | Answer model | Size | Basis |
 | --- | --- | --- | --- | --- |
 | small | 16 GB or less | `Qwen3-8B-MLX-4bit` | 4.1 GB | estimate |
 | medium | 18-24 GB | `Qwen3-8B-MLX-4bit` | 4.1 GB | measured on a 24 GB Mac |
@@ -567,9 +568,10 @@ For a larger model on a 24 GB Mac, render images with OpenAI
 (`make models TIER=large IMAGES=openai`, with `OPENAI_API_KEY` set) and
 leave the FLUX server stopped. This has not been measured.
 
-Moots use `MOOT_MODEL` on oMLX, or `Qwen3.8-27B-4bit` when it is empty. That
-27B does not fit on these Macs, so `make models` sets `MOOT_MODEL` to the
-model it installs.
+Moots use `MOOT_MODEL` on oMLX, or `Qwen4-35B-A3B-oQ4e-mtp` when it is empty.
+That model does not fit on these Macs, so `make models` also downloads
+`gemma-4-12B-it-4bit` (6.7 GB) and sets `MOOT_MODEL` to it. It has not been
+measured on a Mac this small. See [Moots](MODELS.md#moots).
 
 The 27B and A3B models are thinking models. The worker turns thinking off
 for oMLX, so they answer directly. Check what oMLX serves before setting
