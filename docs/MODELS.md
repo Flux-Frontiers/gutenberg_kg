@@ -69,6 +69,52 @@ On larger Macs it leaves `MOOT_MODEL` empty, and on the xl tier it does not
 download the 27B. Install `mlx-community/Qwen3.8-27B-4bit` in oMLX, or set
 `MOOT_MODEL` to a model you have.
 
+### Compare moot models
+
+`scripts/bench_moot_models.py` holds the same six moots with each model you
+name, and reports how fast each is and how accurately it quotes. It scores the
+first draft of every turn, before a moot retries it or corrects its quotes. It
+changes no setting. Run it in the project's environment, with the worker and
+oMLX running, and with the models already in oMLX:
+
+```bash
+python scripts/bench_moot_models.py --out ~/moot-bench \
+    --model Qwen3.8-27B-4bit --model Qwen4-35B-A3B-oQ4h-mtp
+```
+
+For a quick look, add `--moots 2`. A run that stops carries on from its saved
+moots when you give the same command again. `report.md` and every moot are in
+the `--out` folder.
+
+Read the report in this order:
+
+- **Exact quotes** is the share of quotes copied word for word. When two
+  models' ranges overlap, the run has not shown that either quotes better.
+- **Invented** quotes match nothing the book returned. The moot removes their
+  quotation marks, so the reader loses the quote.
+- **Turn, median** is what a listener waits for, retries included.
+
+Candidates to compare. None has been measured on moots yet, and the sizes are
+the models' weights, so allow a few GB more for the running model:
+
+| Mac | Model | In memory | Notes |
+| --- | --- | --- | --- |
+| 48 GB or more | `mlx-community/Qwen3.8-27B-4bit` | 16.1 GB | The default now |
+| 48 GB or more | `Jundot/Qwen4-35B-A3B-oQ4h-mtp` | 35.2 GB, or 22.4 GB with SSD N-gram Offload | See below |
+| 24 GB | `Jundot/Qwen4-35B-A3B-oQ2.5h-mtp` | 15.1 GB with SSD N-gram Offload | See below. Tight: oMLX had about 14 GB free on the 24 GB Mac, so stop FLUX and shrink Docker's VM |
+| 16-24 GB | `Qwen/Qwen3-8B-MLX-4bit` | 4.4 GB | What `make models` sets now |
+| 16-24 GB | `mlx-community/Qwen3.5-9B-MLX-4bit` | 6.0 GB | |
+| 16-24 GB | `mlx-community/gemma-4-12B-it-4bit` | 6.7 GB | |
+
+The Qwen4 builds need oMLX 0.8.6rc2 or later and **Trust Remote Code** turned on
+in the model's settings, which runs Python code from the model's repository.
+SSD N-gram Offload saves 12.8 GB, but oMLX's own code expects about 2.5 times
+slower replies with it, so leave it off when the whole model fits.
+
+A model quotes the same on any Mac, so the small models' accuracy can be
+measured on a large one. Speed, and whether a model fits, must be measured on
+the small Mac.
+
 ## Building the corpus
 
 These run on the machine that builds the corpus. `gutenkg init` downloads both.
