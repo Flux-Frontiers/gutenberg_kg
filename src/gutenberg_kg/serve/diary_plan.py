@@ -17,6 +17,16 @@ The model supplies the phrases and the dates. The diarist comes from the names
 in the question itself: asked to choose one, the model also picked Pepys for
 questions that named nobody.
 
+The dates are a guess, made before the model has seen an entry, and a wrong
+guess used as a filter hides the right day.  On 44 questions with known dates
+(2026-12-25) the guessed range missed the day 17 times with Qwen3 8B and 6
+times with Qwen4 35B.  So the guess is no longer a filter.  The search without
+dates and the search inside the guessed dates are woven into one list, the
+model is shown each entry with **the date it was written**, and it picks the
+entries that answer.  Those days lead the results.  The right day reached the
+first 12 passages for 35 of 44 questions with the 8B (24 before) and 36 with
+Qwen4 (32 before).
+
 Pure functions, so they test without the handler's startup.
 """
 
@@ -51,6 +61,22 @@ _DIARIST_NAMES: dict[str, str] = {
 
 _MAX_QUERIES = 3
 _MAX_QUERY_CHARS = 200
+
+PICK_SYSTEM = """You choose the diary entries that answer a reader's question. You get \
+the question and a JSON list of entries a search found. Each has an id, the date the \
+diarist wrote it, the diarist and the start of its text. Judge each entry by what its \
+text says, not by the date you expect.
+Return JSON only: {"ids": [ids of the entries that answer the question, best first, at \
+most 5]}. Return {"ids": []} when none of them does."""
+
+#: Entries shown to the model, and how much of each.  Forty entries of 300
+#: characters are about 4,500 tokens, inside the smallest worker model's window.
+PICK_CANDIDATES = 40
+_PICK_CHARS = 300
+_MAX_PICKS = 5
+#: Places the picked days may take; the rest stay with the woven list, so a
+#: wrong pick cannot empty the results.
+PICK_LEAD = 8
 
 
 @dataclass(frozen=True)
@@ -146,3 +172,95 @@ def plan_diary_query(synth, question: str, model: str | None = None) -> DiaryPla
         print(f"[query] diary plan failed, plain search: {type(exc).__name__}: {exc}")
         text = None
     return parse_plan(text, question)
+
+
+def weave(plain: list, dated: list, n: int) -> list:
+    """Two plain items, then one dated, without repeats.
+
+    :param plain: Items found without a date filter, best first.
+    :param dated: Items found inside the guessed dates, best first.
+    :param n: Most items to return.
+    :returns: The woven list; just ``plain`` when ``dated`` is empty.
+    """
+    out: list = []
+    seen: set = set()
+    sources = [iter(plain), iter(plain), iter(dated)]
+    while len(out) < n:
+        before = len(out)
+        for source in sources:
+            for item in source:
+                if item not in seen:
+                    seen.add(item)
+                    out.append(item)
+                    break
+        if len(out) == before:
+            break
+    return out[:n]
+
+
+def lead_with(first: list, rest: list, k: int) -> list:
+    """Put up to ``PICK_LEAD`` of ``first`` ahead of ``rest``, without repeats.
+
+    :param first: The picked items, best first.
+    :param rest: The woven list they were picked from.
+    :param k: Most items to return.
+    :returns: The final order.
+    """
+    out: list = []
+    for item in [*first[:PICK_LEAD], *rest]:
+        if item not in out:
+            out.append(item)
+    return out[:k]
+
+
+def parse_pick(text: str | None, count: int) -> list[int]:
+    """Read the model's picked ids into positions in the list it was shown.
+
+    :param text: The model's reply, or ``None`` when the call failed.
+    :param count: How many entries the model was shown.
+    :returns: Zero-based positions, best first, without repeats; empty when
+        the reply has no usable ids.
+    """
+    match = re.search(r"\{.*\}", text or "", re.S)
+    try:
+        ids = json.loads(match.group(0)).get("ids") if match else None
+    except (ValueError, AttributeError):
+        ids = None
+    out: list[int] = []
+    for i in ids if isinstance(ids, list) else []:
+        if isinstance(i, int) and not isinstance(i, bool) and 1 <= i <= count and i - 1 not in out:
+            out.append(i - 1)
+    return out[:_MAX_PICKS]
+
+
+def pick_diary_entries(synth, question: str, hits: list[dict], model: str | None = None):
+    """Ask the answer model which of the found entries answer; never raises.
+
+    :param synth: A kg_utils text synthesizer with ``complete``.
+    :param question: The reader's question.
+    :param hits: Diary hits with ``kg_name``, ``timestamp`` and ``content``.
+    :param model: The request's model, so no second model loads.
+    :returns: Positions in ``hits`` of the picked entries, best first; empty
+        if the model picks none or fails.
+    """
+    rows = [
+        json.dumps(
+            {
+                "id": i + 1,
+                "date": str(hit.get("timestamp") or "")[:10],
+                "diarist": DIARY_META.get(hit.get("kg_name", ""), {}).get("author", ""),
+                "text": " ".join((hit.get("content") or "").split())[:_PICK_CHARS],
+            }
+        )
+        for i, hit in enumerate(hits)
+    ]
+    messages = [
+        {"role": "system", "content": PICK_SYSTEM},
+        {"role": "user", "content": f"Question: {question}\nEntries:\n" + "\n".join(rows)},
+    ]
+    try:
+        text = synth.complete(messages, model=model, max_tokens=200, temperature=0.0)
+    except Exception as exc:  # noqa: BLE001 -- a pick is an aid, never a failure
+        print(f"[query] diary pick failed, woven order: {type(exc).__name__}: {exc}")
+        text = None
+    return parse_pick(text, len(hits))

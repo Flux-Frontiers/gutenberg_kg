@@ -4,7 +4,17 @@ from __future__ import annotations
 
 from datetime import date
 
-from gutenberg_kg.serve.diary_plan import DiaryPlan, diarist_slugs, parse_plan, plan_diary_query
+from gutenberg_kg.serve.diary_plan import (
+    PICK_LEAD,
+    DiaryPlan,
+    diarist_slugs,
+    lead_with,
+    parse_pick,
+    parse_plan,
+    pick_diary_entries,
+    plan_diary_query,
+    weave,
+)
 
 FIRE = "what did Pepys see and do during the Great Fire of London?"
 GOOD = (
@@ -78,3 +88,46 @@ def test_plan_uses_the_request_model_at_temperature_zero():
 def test_a_failing_model_never_raises():
     plan = plan_diary_query(_Synth(exc=RuntimeError("down")), FIRE)
     assert plan == DiaryPlan(slugs=frozenset({"pepys-complete"}))
+
+
+def test_weave_takes_two_plain_then_one_dated_without_repeats():
+    assert weave(["a", "b", "c", "d"], ["x", "b", "y"], 6) == ["a", "b", "x", "c", "d", "y"]
+    assert weave(["a", "b"], [], 5) == ["a", "b"]
+    assert weave(["a", "b", "c"], ["x"], 2) == ["a", "b"]
+
+
+def test_lead_with_caps_the_picked_and_keeps_the_rest_in_order():
+    first = [f"p{i}" for i in range(PICK_LEAD + 3)]
+    out = lead_with(first, ["w0", "p1", "w1"], PICK_LEAD + 2)
+    assert out == [*first[:PICK_LEAD], "w0", "w1"]
+
+
+def test_parse_pick_keeps_only_ids_that_were_shown():
+    assert parse_pick('<think>x</think>{"ids": [2, 9, 2, "3", 0, true, 1]}', 3) == [1, 0]
+    for reply in (None, "", "none of them", '{"ids": "2"}', "{bad"):
+        assert parse_pick(reply, 3) == []
+
+
+HITS = [
+    {
+        "kg_name": "pepys-complete",
+        "timestamp": "1660-10-13T00:00:00",
+        "content": "I went  out\nto Charing Cross",
+    },
+    {"kg_name": "evelyn-volume-1", "timestamp": None, "content": ""},
+]
+
+
+def test_pick_shows_each_entry_with_its_date_and_diarist():
+    synth = _Synth('{"ids": [1]}')
+    assert pick_diary_entries(synth, "Harrison?", HITS, "Qwen3-8B-MLX-4bit") == [0]
+    messages, kwargs = synth.calls[0]
+    assert '"date": "1660-10-13"' in messages[1]["content"]
+    assert '"diarist": "Samuel Pepys"' in messages[1]["content"]
+    assert "I went out to Charing Cross" in messages[1]["content"]
+    assert kwargs["model"] == "Qwen3-8B-MLX-4bit"
+    assert kwargs["temperature"] == 0.0
+
+
+def test_a_failing_pick_never_raises():
+    assert pick_diary_entries(_Synth(exc=RuntimeError("down")), "x", HITS) == []
