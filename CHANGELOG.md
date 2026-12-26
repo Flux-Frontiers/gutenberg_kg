@@ -8,6 +8,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/bench_moot_models.py` compares models as moot speakers.** Each
+  model holds the same six moots, and the report gives its speed, load time
+  and memory, and how many first-draft quotes were exact, nearly right, the
+  other book's words or invented. First drafts matter because a finished moot has already retried
+  and corrected its quotes. `docs/MODELS.md` has the first results.
+
+### Changed
+
+- **Moots default to Qwen4 on Macs of 48 GB or more, and to Gemma 4 12B
+  below that.** On an M4 Pro, Qwen4-35B-A3B took 6.8 s a turn against 28.6 s
+  for Qwen3.8-27B-4bit, the old default, and quoted as accurately. Gemma left
+  31% of turns ungrounded against 73% for Qwen3 8B, the old small-Mac choice;
+  it has not been measured on a small Mac. `make models` now downloads and
+  tests the moot model as well as the answer model, and always names it in
+  `MOOT_MODEL`. An empty `MOOT_MODEL` means `Qwen4-35B-A3B-oQ4e-mtp`. An existing
+  `docker/.env` that names a moot model keeps it until `make models` is run;
+  on a Mac under 48 GB with `MOOT_MODEL` empty, run `make models`.
+- **`make models` picks Qwen4 to write answers on Macs of 48 GB or more**, in
+  place of Qwen3.6-35B-A3B. One model, `Qwen4-35B-A3B-oQ4e-mtp` (35.2 GB), now
+  does both jobs there.
+
 ## [1.47.1] - 2026-12-26
 
 ### Changed

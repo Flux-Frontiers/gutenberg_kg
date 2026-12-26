@@ -248,8 +248,8 @@ time, per-turn time, model, machine) at the end; piped or logged output stays
 plain text. [Moots](MOOTS.md) explains how a turn is made and grounded, and
 how the forest holds live moots against your worker (the `moot_start`,
 `moot_turn` and `moot_stop` ops; `GUTENKG_CORS_ORIGINS` and `MOOT_TOKEN`).
-On oMLX a moot uses `MOOT_MODEL` from `docker/.env`, or Qwen3.8-27B-4bit when it
-is empty; `--model` overrides both.
+On oMLX a moot uses `MOOT_MODEL` from `docker/.env`, or Qwen4-35B-A3B-oQ4e-mtp
+when it is empty; `--model` overrides both.
 
 Every quote in the output is verbatim and at least three words long. A quote
 the model misremembered is replaced with its source's exact words when it
@@ -276,7 +276,7 @@ titles contain an em dash.
 | `--turns` | `8` | Total utterances (2-40) |
 | `--k` | `6` | Passages per turn |
 | `--backend` | `$SYNTH_BACKEND`, then `omlx` | Model provider: `omlx`, `ollama` or `openai` (needs `OPENAI_API_KEY` or `SYNTH_API_KEY`); `anthropic` is not accepted here |
-| `--model` | `Qwen3.8-27B-4bit` on omlx, else the backend's default | Model id; on omlx `SYNTH_MODEL` does not apply |
+| `--model` | `$MOOT_MODEL`, then `Qwen4-35B-A3B-oQ4e-mtp` on omlx, else the backend's default | Model id; on omlx `SYNTH_MODEL` does not apply |
 | `--temperature` | `0.6` | Sampling temperature |
 | `--worker` | `$KGRAG_ENDPOINT` or `http://localhost:8000` | Worker URL |
 | `--out` | print only | Write a JSON transcript with grounding stats |

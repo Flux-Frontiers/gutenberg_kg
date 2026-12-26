@@ -37,6 +37,10 @@ class TestTierTable:
         # --local-dir` takes from the repo's last part.
         for tier in table["tiers"].values():
             assert tier["llm_repo"].rsplit("/", 1)[-1] == tier["llm_id"]
+            assert tier["moot_repo"].rsplit("/", 1)[-1] == tier["moot_model"]
+
+    def test_the_largest_tier_uses_the_moot_default(self, table):
+        assert table["tiers"]["xl"]["moot_model"] == setup_models.MOOT_DEFAULT
 
     def test_exactly_one_tier_has_no_ceiling(self, table):
         assert [t for t in table["tiers"].values() if t["max_ram_gb"] is None] == [
@@ -148,7 +152,7 @@ def sandbox(monkeypatch, tmp_path):
 
 
 class FakeOMLX:
-    """oMLX that lists the 8B and answers the smoke test with ``error``."""
+    """oMLX that lists the 24 GB tier's models and answers the smoke test with ``error``."""
 
     error: str | None = None
     base = "http://fake"
@@ -161,7 +165,7 @@ class FakeOMLX:
         return True
 
     def models(self):
-        return ["Qwen3-8B-MLX-4bit"]
+        return ["Qwen3-8B-MLX-4bit", "gemma-4-12B-it-4bit"]
 
     def smoke_test(self, model):
         return self.error
@@ -187,7 +191,7 @@ def test_a_working_model_is_written(sandbox, monkeypatch):
     assert setup_models.main([]) == 0
     text = sandbox.read_text()
     assert "VLLM_MODEL=Qwen3-8B-MLX-4bit" in text
-    assert "MOOT_MODEL=Qwen3-8B-MLX-4bit" in text and "IMAGE_IDLE_UNLOAD_S=300" in text
+    assert "MOOT_MODEL=gemma-4-12B-it-4bit" in text and "IMAGE_IDLE_UNLOAD_S=300" in text
     backups = list(sandbox.parent.glob(".env.bak-*"))
     assert backups
     # docker/.env holds API keys: owner-only, and so is its backup.
@@ -196,10 +200,10 @@ def test_a_working_model_is_written(sandbox, monkeypatch):
 
 
 class ServingWithPrefix(FakeOMLX):
-    """oMLX that already serves the 8B under an org-prefixed id."""
+    """oMLX that already serves both models, the 8B under an org-prefixed id."""
 
     def models(self):
-        return ["Qwen--Qwen3-8B-MLX-4bit"]
+        return ["Qwen--Qwen3-8B-MLX-4bit", "gemma-4-12B-it-4bit"]
 
 
 def test_a_served_model_is_not_downloaded(sandbox, monkeypatch):
@@ -209,6 +213,46 @@ def test_a_served_model_is_not_downloaded(sandbox, monkeypatch):
     assert setup_models.main([]) == 0
     assert calls == []
     assert "VLLM_MODEL=Qwen--Qwen3-8B-MLX-4bit" in sandbox.read_text()
+
+
+def test_only_the_missing_moot_model_is_downloaded(sandbox, monkeypatch):
+    calls = []
+
+    class Done:
+        returncode = 0
+
+    class OnlyThe8B(FakeOMLX):
+        def models(self):
+            return super().models() if calls else ["Qwen3-8B-MLX-4bit"]
+
+    monkeypatch.setattr(
+        setup_models.subprocess, "run", lambda cmd, **k: calls.append(cmd) or Done()
+    )
+    monkeypatch.setattr(setup_models, "OMLX", OnlyThe8B)
+    assert setup_models.main([]) == 0
+    assert [cmd[2] for cmd in calls] == ["mlx-community/gemma-4-12B-it-4bit"]
+    assert "MOOT_MODEL=gemma-4-12B-it-4bit" in sandbox.read_text()
+
+
+def test_a_refused_moot_model_leaves_env_alone(sandbox, monkeypatch, capsys):
+    class RefusesGemma(FakeOMLX):
+        def smoke_test(self, model):
+            return "too large" if model.startswith("gemma") else None
+
+    model = sandbox.parent / "models" / "mlx-community" / "gemma-4-12B-it-4bit"
+    model.mkdir(parents=True)
+    (model / "tokenization.py").touch()
+    monkeypatch.setattr(setup_models, "OMLX", RefusesGemma)
+    assert setup_models.main([]) == 1
+    err = capsys.readouterr().err
+    assert "could not run gemma-4-12B-it-4bit" in err and "Trust Remote Code" in err
+    assert sandbox.read_text() == "VLLM_MODEL=old\n"
+
+
+def test_one_named_model_does_both_jobs(sandbox, monkeypatch):
+    monkeypatch.setattr(setup_models, "OMLX", FakeOMLX)
+    assert setup_models.main(["--model", "Qwen/Qwen3-8B-MLX-4bit"]) == 0
+    assert "MOOT_MODEL=Qwen3-8B-MLX-4bit" in sandbox.read_text()
 
 
 def test_dry_run_reports_the_served_id(sandbox, monkeypatch, capsys):
@@ -296,7 +340,7 @@ class TestCheck:
         assert setup_models.main(["--check"]) == 1
         err = capsys.readouterr().err
         assert "VLLM_MODEL=Jundot--Qwen3.6-35B-A3B-oQ4e-mtp" in err
-        assert "oMLX has: Qwen3-8B-MLX-4bit" in err and "make models" in err
+        assert "oMLX has: Qwen3-8B-MLX-4bit, gemma-4-12B-it-4bit" in err and "make models" in err
 
     def test_an_id_missing_its_prefix_stops_and_names_the_served_id(self, monkeypatch, capsys):
         class Prefixed(CheckOMLX):
