@@ -90,8 +90,11 @@ Read the report in this order:
 
 - **Exact quotes** is the share of quotes copied word for word. When two
   models' ranges overlap, the run has not shown that either quotes better.
-- **Invented** quotes match nothing the book returned. The moot removes their
-  quotation marks, so the reader loses the quote.
+- **Unmarked** quotes are words from an earlier turn passed off as the
+  speaker's own book.
+- **Invented** quotes match neither the book's passages nor an earlier turn.
+  The moot takes the quotation marks off both kinds, so the reader loses the
+  quote.
 - **Turn, median** is what a listener waits for, retries included.
 
 Candidates to compare. None has been measured on moots yet, and the sizes are

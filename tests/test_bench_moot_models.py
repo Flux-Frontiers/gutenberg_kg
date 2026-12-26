@@ -53,6 +53,12 @@ class TestScoreDraft:
         )
         assert (score["turn_quotes"], score["turn_quotes_exact"], score["exact"]) == (1, 1, 1)
 
+    def test_an_untagged_quote_of_an_earlier_turn_is_not_called_invented(self):
+        score = _score(
+            '"power needs no excuse at all" [s1].', others={1: "Power needs no excuse at all."}
+        )
+        assert (score["unmarked"], score["invented"]) == (1, 0)
+
     def test_short_quotes_do_not_shift_the_tags(self):
         score = _score('"The sea" [s2] was "calm that morning, and the whales" [s1].')
         assert (score["exact"], score["right_tag"]) == (1, 1)

@@ -116,16 +116,17 @@ def score_draft(
 ) -> dict:
     """Count the quotes in a first draft by how close they are to the source.
 
-    ``exact``, ``near`` and ``invented`` count quotes of the speaker's own book
-    of 3 or more words. A near quote is one a moot would correct to the
-    source's words; an invented one matches nothing the book returned.
+    ``exact``, ``near``, ``unmarked`` and ``invented`` count quotes of 3 or more
+    words given as the speaker's own book. A near quote is one a moot would
+    correct to the source's words. An unmarked quote is really from an earlier
+    turn but lacks its ``[oN]`` tag. An invented one matches neither.
 
     :param text: The model's first reply for the turn.
     :param passages: The passages given this turn.
     :param pool: Every passage the speaker's book has returned in the moot.
     :param others: The other book's turns so far, turn number -> text.
     :param own: The speaker's own earlier turns, turn number -> text.
-    :returns: ``exact``, ``near``, ``invented``; ``right_tag``, the exact quotes
+    :returns: ``exact``, ``near``, ``unmarked``, ``invented``; ``right_tag``, the exact quotes
         whose tag names a passage that holds them; ``turn_quotes`` and
         ``turn_quotes_exact`` for ``[oN]`` quotes; ``examples`` of the misses;
         and ``passed``, whether the draft needed no retry.
@@ -134,7 +135,8 @@ def score_draft(
     flat = text.translate(entmoot._QUOTE_CHARS)
     spans = [s for s in entmoot._quote_spans(flat) if len(s[0].split()) >= entmoot._QUOTE_MIN_WORDS]
     by_tag = {p.tag: entmoot._normalize(p.content) for p in passages}
-    score = {"exact": 0, "near": 0, "invented": 0, "right_tag": 0, "examples": []}
+    turns = [entmoot._normalize(t) for t in (*others.values(), *own.values())]
+    score = {"exact": 0, "near": 0, "unmarked": 0, "invented": 0, "right_tag": 0, "examples": []}
     for quote, (_, _, end) in zip(grounding["quotes"], spans, strict=True):
         if quote["source"] != "own":
             continue
@@ -144,7 +146,10 @@ def score_draft(
             score["right_tag"] += entmoot._quote_in(quote["text"], cited)
             continue
         closest, ratio = entmoot.best_span(quote["text"], [p.content for p in pool])
-        kind = "near" if ratio >= entmoot.SNAP_MIN_RATIO else "invented"
+        if ratio >= entmoot.SNAP_MIN_RATIO:
+            kind = "near"
+        else:
+            kind = "unmarked" if entmoot._quote_in(quote["text"], turns) else "invented"
         score[kind] += 1
         score["examples"].append(
             {"kind": kind, "quote": quote["text"], "closest": closest, "ratio": round(ratio, 3)}
@@ -250,9 +255,9 @@ def report(results: list[dict], machine: str, turns: int) -> str:
         "retry and correction. Ranges are 95% intervals.",
         "",
         "| Model | Moots | Turn, median | Turn, slowest | Tokens/s | Load | Memory "
-        "| Exact quotes | Near | Invented | Right passage cited | Drafts passed | Ungrounded turns "
+        "| Exact quotes | Near | Unmarked | Invented | Right passage cited | Drafts passed | Ungrounded turns "
         "| Cut off | Words/turn |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "|" + " --- |" * 16,
     ]
     for r in results:
         rows = [t for m in r["moots"] for t in m["bench"]]
@@ -260,8 +265,9 @@ def report(results: list[dict], machine: str, turns: int) -> str:
             continue
         calls = [c for t in rows for c in t["calls"]]
         rates = [c["tokens_per_second"] for c in calls if c.get("tokens_per_second")]
-        exact, near, invented = (sum(t[k] for t in rows) for k in ("exact", "near", "invented"))
-        quotes, n = exact + near + invented, len(rows)
+        kinds = ("exact", "near", "unmarked", "invented")
+        exact, near, unmarked, invented = (sum(t[k] for t in rows) for k in kinds)
+        quotes, n = exact + near + unmarked + invented, len(rows)
         load = r["load"]
         lines.append(
             "| "
@@ -276,6 +282,7 @@ def report(results: list[dict], machine: str, turns: int) -> str:
                     f"{load['bytes'] / 1e9:.1f} GB" if load and load["bytes"] else "-",
                     _rate(exact, quotes, interval=True),
                     _rate(near, quotes),
+                    _rate(unmarked, quotes),
                     _rate(invented, quotes),
                     _rate(sum(t["right_tag"] for t in rows), exact),
                     _rate(sum(t["passed"] for t in rows), n),

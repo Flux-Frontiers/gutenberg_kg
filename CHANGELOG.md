@@ -12,8 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **`scripts/bench_moot_models.py` compares models as moot speakers.** Each
   model holds the same six moots, and the report gives its speed, load time
-  and memory, and how many first-draft quotes were exact, nearly right or
-  invented. First drafts matter because a finished moot has already retried
+  and memory, and how many first-draft quotes were exact, nearly right, the
+  other book's words or invented. First drafts matter because a finished moot has already retried
   and corrected its quotes. `docs/MODELS.md` lists candidates for large and
   small Macs. The default moot model is unchanged.
 
