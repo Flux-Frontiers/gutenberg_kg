@@ -27,6 +27,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `MOOT_MODEL`. An empty `MOOT_MODEL` means `Qwen4-35B-A3B-oQ4e-mtp`. An existing
   `docker/.env` that names a moot model keeps it until `make models` is run;
   on a Mac under 48 GB with `MOOT_MODEL` empty, run `make models`.
+- **`make models` picks Qwen4 to write answers on Macs of 48 GB or more**, in
+  place of Qwen3.6-35B-A3B. One model, `Qwen4-35B-A3B-oQ4e-mtp` (35.2 GB), now
+  does both jobs there.
 
 ## [1.47.1] - 2026-12-26
 

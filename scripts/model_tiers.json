@@ -38,14 +38,14 @@
     },
     "xl": {
       "max_ram_gb": null,
-      "llm_repo": "Jundot/Qwen3.6-35B-A3B-oQ4e-mtp",
-      "llm_id": "Qwen3.6-35B-A3B-oQ4e-mtp",
-      "llm_gb": 21.6,
+      "llm_repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+      "llm_id": "Qwen4-35B-A3B-oQ4e-mtp",
+      "llm_gb": 35.2,
       "moot_repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
       "moot_model": "Qwen4-35B-A3B-oQ4e-mtp",
       "moot_gb": 35.2,
       "image_idle_unload_s": 0,
-      "status": "measured 2026-11-17 on an M5 Max"
+      "status": "measured 2026-12-25 on 64 GB Macs"
     }
   }
 }

@@ -54,7 +54,7 @@ make down && make up
 | small | 16 GB or less | `Qwen3-8B-MLX-4bit` | `gemma-4-12B-it-4bit` | 11.1 GB |
 | medium | 18-24 GB | `Qwen3-8B-MLX-4bit` | `gemma-4-12B-it-4bit` | 11.1 GB |
 | large | 32-36 GB | `Qwen3.8-27B-4bit` | `gemma-4-12B-it-4bit` | 22.8 GB |
-| xl | 48 GB or more | `Qwen3.6-35B-A3B-oQ4e-mtp` | `Qwen4-35B-A3B-oQ4e-mtp` | 57.4 GB |
+| xl | 48 GB or more | `Qwen4-35B-A3B-oQ4e-mtp` | the same model | 35.2 GB |
 
 To use the 8B on a larger Mac, name it with `MODEL=` as shown above; this also
 makes it the moot model. For speed and quality measurements, see
