@@ -79,7 +79,7 @@ oMLX running, and with the models already in oMLX:
 
 ```bash
 python scripts/bench_moot_models.py --out ~/moot-bench \
-    --model Qwen3.8-27B-4bit --model Qwen4-35B-A3B-oQ4h-mtp
+    --model Qwen3.8-27B-4bit --model Qwen4-35B-A3B-oQ4e-mtp
 ```
 
 For a quick look, add `--moots 2`. A run that stops carries on from its saved
@@ -100,15 +100,16 @@ the models' weights, so allow a few GB more for the running model:
 | Mac | Model | In memory | Notes |
 | --- | --- | --- | --- |
 | 48 GB or more | `mlx-community/Qwen3.8-27B-4bit` | 16.1 GB | The default now |
-| 48 GB or more | `Jundot/Qwen4-35B-A3B-oQ4h-mtp` | 35.2 GB, or 22.4 GB with SSD N-gram Offload | See below |
+| 48 GB or more | `Jundot/Qwen3.8-27B-oQ4e-mtp` | 16 GB | The same model, faster: it answered in 6-11 s against 12-18 s |
+| 48 GB or more | `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` | 35.2 GB, or about 22.4 GB with SSD N-gram Offload | See below |
 | 24 GB | `Jundot/Qwen4-35B-A3B-oQ2.5h-mtp` | 15.1 GB with SSD N-gram Offload | See below. Tight: oMLX had about 14 GB free on the 24 GB Mac, so stop FLUX and shrink Docker's VM |
 | 16-24 GB | `Qwen/Qwen3-8B-MLX-4bit` | 4.4 GB | What `make models` sets now |
-| 16-24 GB | `mlx-community/Qwen3.5-9B-MLX-4bit` | 6.0 GB | |
+| 16-24 GB | `mlx-community/Qwen3.5-9B-MLX-4bit` | 6.0 GB | Made more errors than the 8B in worker answers; its quoting is untested |
 | 16-24 GB | `mlx-community/gemma-4-12B-it-4bit` | 6.7 GB | |
 
-The Qwen4 builds need oMLX 0.8.6rc2 or later and **Trust Remote Code** turned on
-in the model's settings, which runs Python code from the model's repository.
-SSD N-gram Offload saves 12.8 GB, but oMLX's own code expects about 2.5 times
+The Jundot Qwen4 build needs oMLX 0.8.6rc2 or later and **Trust Remote Code**
+turned on in the model's settings, which runs Python code from the model's
+repository. SSD N-gram Offload saves 12.8 GB, but oMLX's own code expects about 2.5 times
 slower replies with it, so leave it off when the whole model fits.
 
 A model quotes the same on any Mac, so the small models' accuracy can be

@@ -15,7 +15,7 @@ docker/.env and MOOT_MODEL are left alone. Finished moots are saved in --out,
 so a run that stops carries on where it left off.
 
     python scripts/bench_moot_models.py --out /tmp/moots \\
-        --model Qwen3.8-27B-4bit --model Qwen4-35B-A3B-oQ4h-mtp
+        --model Qwen3.8-27B-4bit --model Qwen4-35B-A3B-oQ4e-mtp
 """
 
 from __future__ import annotations
