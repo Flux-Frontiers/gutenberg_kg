@@ -446,7 +446,7 @@ class ForestLayout(Layout3D):
           (trunk base marker).
         - ``section`` nodes are distributed on a Fibonacci upper hemisphere
           centred at the trunk apex ``(bx, by, trunk_height)``.
-          Trunk height scales as ``log2(1 + n_chunks)``.
+          Trunk height follows the web forest's power law (see *trunk_scale*).
         - ``chunk`` nodes cluster around their parent section node in a small
           Fibonacci sphere.
         - ``entity``/``topic`` nodes float in a loose cloud above the canopy
@@ -456,7 +456,10 @@ class ForestLayout(Layout3D):
     :param grove_outer_radius: Minimum outer radius for genre ring.
     :param book_inner_radius: Inner radius for books within a genre grove.
     :param book_outer_radius: Minimum outer radius within a genre grove.
-    :param trunk_scale: Multiplier for trunk height (``trunk_height = trunk_scale * log2(1 + n_chunks)``).
+    :param trunk_scale: Layout units per meter of the web forest, whose trunks
+        are ``min(6 * (n_chunks / 52) ** 0.274, 30)`` meters (``growTree.ts``
+        in knowledge_press). 1.5 suits this layout's crown widths.
+    :param max_trunk_height: Tallest trunk, in layout units.
     :param branch_radius: Base radius of the Fibonacci hemisphere for sections.
     :param leaf_radius: Base radius of the leaf sphere per section.
     :param canopy_lift: Z offset above trunk apex for entity / topic nodes.
@@ -473,7 +476,7 @@ class ForestLayout(Layout3D):
         grove_outer_radius: float = 240.0,
         book_inner_radius: float = 5.0,
         book_outer_radius: float = 18.0,
-        trunk_scale: float = 4.0,
+        trunk_scale: float = 1.5,
         max_trunk_height: float = 45.0,
         branch_radius: float = 5.0,
         leaf_radius: float = 1.5,
@@ -655,7 +658,7 @@ class ForestLayout(Layout3D):
                 # Count chunks to determine trunk height; cap so no book dominates
                 n_chunks = sum(1 for n in book_nodes if n.kind == "chunk")
                 trunk_height = min(
-                    self.trunk_scale * max(1.0, np.log2(1 + n_chunks)),
+                    self.trunk_scale * 6 * (max(1, n_chunks) / 52) ** 0.274,
                     self.max_trunk_height,
                 )
                 trunk_apex = np.array([bx, by, trunk_height])

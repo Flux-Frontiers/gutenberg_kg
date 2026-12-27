@@ -29,7 +29,7 @@ Backend: --backend picks the provider; it defaults to SYNTH_BACKEND, then omlx.
 \b
 Model: on omlx a moot uses MOOT_MODEL, else {DEFAULT_MODEL}, unless --model
 names another; SYNTH_MODEL does not apply there. For quick runs on omlx,
---model Qwen3-4B-Instruct-2507-MLX-8bit is about three times faster
+--model Qwen3-4B-Instruct-2507-MLX-8bit is much lighter
 but quotes its book far less reliably. On ollama and openai the backend's
 own default applies (SYNTH_MODEL, when SYNTH_BACKEND names that backend).
 

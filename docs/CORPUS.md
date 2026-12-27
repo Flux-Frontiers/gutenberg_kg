@@ -2,7 +2,7 @@
 
 > **Generated**
 > - Script: `regenerate_corpus_doc.py`
-> - gutenkg: `1.47.1`
+> - gutenkg: `1.48.0`
 > - Date: `2026-12-22T16:28:13Z`
 > - Host: `turing (Darwin arm64)`
 > - Elapsed: `0.01s`

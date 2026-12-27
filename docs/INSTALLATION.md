@@ -438,12 +438,13 @@ container logs gutenberg-worker 2>&1 | rg "Invalid API key"   # Apple
 #### Choosing a model
 
 [Models](MODELS.md) lists every model the project uses. The quickest way to set
-this up is `make models`. It picks the model that fits
-this Mac's memory, downloads it into oMLX and sets it as the worker's default.
+this up is `make models`. It picks the answer model and the
+[moot model](MODELS.md#moots) that fit this Mac's memory, downloads them into
+oMLX and sets them as the worker's defaults.
 It works with oMLX only, on Apple Silicon. Install oMLX, start it on port 8080 (see
 above), and set `VLLM_API_KEY` in `docker/.env` to its key before you run it.
-With oMLX not running, it downloads the model and writes `docker/.env` without
-testing the model.
+With oMLX not running, it downloads the models and writes `docker/.env` without
+testing them.
 
 ```bash
 make models                 # pick from this Mac's memory
@@ -454,22 +455,22 @@ make models IMAGES=openai   # render images with OpenAI instead of FLUX
 make down && make up        # then restart the stack
 ```
 
-It downloads the model into `<org>/<name>` under the directory oMLX scans (the
+It downloads each model into `<org>/<name>` under the directory oMLX scans (the
 first of `model.model_dirs` in `~/.omlx/settings.json`, else `~/.omlx/models`)
 and has oMLX rescan its models; a model oMLX already serves is not downloaded again. It then sends
-one short request, so a model oMLX refuses to load fails here with oMLX's own
+each one short request, so a model oMLX refuses to load fails here with oMLX's own
 message and `docker/.env` is left as it was. Next it writes `VLLM_MODEL`,
 `MOOT_MODEL` and `IMAGE_IDLE_UNLOAD_S` to `docker/.env`, after backing the file
 up, and downloads the FLUX image model (4.6 GB) unless it is cached or you passed
 `IMAGES=openai`. Last, it pulls the worker image. It reports Docker's memory and oMLX's memory guard but
 does not change them. The tiers are in `scripts/model_tiers.json`:
 
-| Tier | Memory | Model | Size | Basis |
+| Tier | Memory | Answer model | Size | Basis |
 | --- | --- | --- | --- | --- |
 | small | 16 GB or less | `Qwen3-8B-MLX-4bit` | 4.1 GB | estimate |
 | medium | 18-24 GB | `Qwen3-8B-MLX-4bit` | 4.1 GB | measured on a 24 GB Mac |
-| large | 32-36 GB | `Qwen3.8-27B-4bit` | 15.7 GB | estimate |
-| xl | 48 GB or more | `Qwen3.6-35B-A3B-oQ4e-mtp` | 21.6 GB | measured on an M5 Max |
+| large | 32-36 GB | `Qwen3-8B-MLX-4bit` | 4.1 GB | estimate |
+| xl | 48 GB or more | `Qwen4-35B-A3B-oQ4e-mtp` | 35.2 GB | measured on 64 GB Macs |
 
 `VLLM_MODEL` does two jobs: it writes answers, and it rewrites passages into
 image prompts before FLUX renders them. A request can name another model
@@ -482,7 +483,7 @@ more memory, a larger model gives more faithful answers and pictures.
 | Model ID in oMLX | Weights | Answer | Image rewrite | Notes |
 | --- | --- | --- | --- | --- |
 | `Qwen3-4B-Instruct-2507-MLX-8bit` | 4 GB | 5-12 s | 1-2 s | Adds interpretation the passages do not support. Ignores the rewrite prompt's accuracy rules: Lot's wife stands beside the pillar of salt instead of becoming it. |
-| `Qwen3-8B-MLX-4bit` (default) | 4 GB | 2-6 s | 1-4 s | The default, and the `make models` choice up to 24 GB. A thinking model; the worker turns thinking off. Follows the accuracy rules: Lot's wife becomes the pillar. Fits beside FLUX on a 24 GB Mac, with little to spare; see [Small Macs](#small-macs-16-24-gb). |
+| `Qwen3-8B-MLX-4bit` (default) | 4 GB | 2-6 s | 1-4 s | The default, and the `make models` choice up to 36 GB. A thinking model; the worker turns thinking off. Follows the accuracy rules: Lot's wife becomes the pillar. Fits beside FLUX on a 24 GB Mac, with little to spare; see [Small Macs](#small-macs-16-24-gb). |
 | `Jundot--Qwen3.6-35B-A3B-oQ4e-mtp` | 20 GB | 2.5-7 s | 1-2 s | Mixture of experts: 35B parameters, 3B active per token, so it runs at small-model speed. Follows the accuracy rules. Fastest answers measured. |
 | `Qwen3.8-27B-oQ4e-mtp` (Jundot) | 16 GB | 6-11 s | about 9.5 s | Most faithful pictures, slowest rewrite. |
 | `Qwen3.8-27B-4bit` | 15 GB | 12-18 s | about 7 s | Same quality as the Jundot build, slower. |
@@ -491,13 +492,32 @@ Measured 2026-11-17 on an M5 Max: five questions answered by the worker, one
 run each, plus four answers rewritten and rendered through FLUX.2 klein.
 Answer times include retrieval. Treat them as a ranking, not a benchmark.
 
+`Qwen4-35B-A3B-oQ4e-mtp`, now the choice for 48 GB or more, came later. Over 20
+questions through the worker on a 64 GB M4 Pro (2026-12-25) it gave the main
+fact in 18 and took 8.2 s an answer; Qwen3.6-35B-A3B gave it in 17 and took
+5.9 s. Qwen4 writes longer answers.
+
+The answer models were compared again on 2026-12-27, on a 64 GB M5 Max, with 44
+diary questions whose dates are known and 20 answers written three times:
+
+| Model | Right day found, of 44 | Main fact in the answer, of 60 | Median answer | Memory |
+| --- | --- | --- | --- | --- |
+| `Qwen3-8B-MLX-4bit` | 35 | 52 | 6.1 s | 4.6 GB |
+| `Qwen3.8-27B-4bit` | 35 | 57 | 15.3 s | 16.9 GB |
+| `Qwen4-35B-A3B-oQ4e-mtp` | 40 | 58 | 5.6 s | 37.0 GB |
+
+The 27B was the choice for 32-36 GB until then. It found no more days than the
+8B and took 2.5 times as long.
+
 Size the model to memory. The weights must fit beside the FLUX image server
 (4.6 GB of weights, but 12-15 GB in memory once it has rendered), the worker
 container's VM and macOS:
 
-- **24 GB or less:** `Qwen3-8B-MLX-4bit`, the default. Measured on 24 GB; 16 GB is an estimate from its size.
-- **32 GB:** a 27B model fits, or A3B if images are rendered elsewhere.
-- **48 GB or more:** A3B with FLUX on the same Mac.
+- **36 GB or less:** `Qwen3-8B-MLX-4bit`, the default. Measured on 24 GB; 16 GB is an estimate from its size.
+  On 32 GB a 27B model also fits, or Qwen3.6-35B-A3B if images are rendered elsewhere.
+- **48 GB or more:** `Qwen4-35B-A3B-oQ4e-mtp` with FLUX on the same Mac. Fully loaded it
+  takes 37 GB; when that does not fit, oMLX reads part of it from SSD and it
+  holds about 23 GB. Measured on 64 GB; 48 GB is an estimate.
 
 The 32 GB line is an estimate from the weight sizes. If oMLX starts swapping,
 answers slow from seconds to minutes; drop to a smaller model.
@@ -516,7 +536,7 @@ M5 Max times are a second, warm run; the first run, which loads the model, took
 
 On the 24 GB Mac the 8B and FLUX fit together with little to spare. FLUX
 renders there are seven to eight times slower than on the M5 Max; the language
-model steps are two to three times slower. On a large Mac, A3B answers and
+model steps are two to three times slower. On a large Mac, Qwen3.6-35B-A3B answers and
 rewrites as fast as the 8B and writes the most complete prompts. The 27B is the
 slowest at every step.
 
@@ -533,8 +553,8 @@ left over depends mostly on two other programs:
 
 - **The FLUX image server** loads its model on the first render. It held
   12-15 GB from then on until it was restarted. `IMAGE_IDLE_UNLOAD_S` now
-  unloads it after that many idle seconds; `make models` sets 300 on these
-  Macs, and the next render loads it again.
+  unloads it after that many idle seconds; `make models` sets 300 on every
+  Mac, and the next render loads it again.
 - **Docker's VM** keeps the memory it has used, even when the containers are
   idle. With Docker Desktop set to 7.7 GB, the VM held about 10.7 GB of the
   Mac's memory. Set it to about 4 GB (Docker Desktop > Settings > Resources).
@@ -560,16 +580,17 @@ than the first, because the Mac was swapping. On the same Mac:
 
 - **`Qwen3.8-27B-4bit` (15.7 GB) was refused.** oMLX had 4.5 GB for it with
   FLUX loaded and Docker at 7.7 GB, and 12.8 GB once FLUX was unloaded.
-- **A3B (21.6 GB) cannot run on 24 GB at all.** It is larger than oMLX's
+- **Qwen3.6-35B-A3B (21.6 GB) cannot run on 24 GB at all.** It is larger than oMLX's
   whole 21 GB limit.
 
 For a larger model on a 24 GB Mac, render images with OpenAI
-(`make models TIER=large IMAGES=openai`, with `OPENAI_API_KEY` set) and
-leave the FLUX server stopped. This has not been measured.
+(`make models MODEL=mlx-community/Qwen3.8-27B-4bit IMAGES=openai`, with
+`OPENAI_API_KEY` set) and leave the FLUX server stopped. This has not been measured.
 
-Moots use `MOOT_MODEL` on oMLX, or `Qwen3.8-27B-4bit` when it is empty. That
-27B does not fit on these Macs, so `make models` sets `MOOT_MODEL` to the
-model it installs.
+Moots use `MOOT_MODEL` on oMLX, or `Qwen4-35B-A3B-oQ4e-mtp` when it is empty.
+That model does not fit on these Macs, so `make models` also downloads
+`gemma-4-12B-it-4bit` (6.7 GB) and sets `MOOT_MODEL` to it. It has not been
+measured on a Mac this small. See [Moots](MODELS.md#moots).
 
 The 27B and A3B models are thinking models. The worker turns thinking off
 for oMLX, so they answer directly. Check what oMLX serves before setting

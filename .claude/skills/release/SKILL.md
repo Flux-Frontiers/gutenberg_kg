@@ -23,13 +23,12 @@ Releases here are **tag-triggered**. Pushing a `v*` tag runs
 `.github/workflows/release.yml`, which builds the wheel and sdist and creates a
 GitHub Release from `release-notes.md` via `gh release create --notes-file`.
 
-**This repo does not publish to PyPI.** There is no OIDC trusted publishing and
-no PyPI step — the release is a GitHub Release with the dist attached. That
-makes a bad tag recoverable: delete the release and the tag, fix, re-tag. Do
-not import the "PyPI accepts a version once, there is no undo" caution from the
-kg_utils release skill; it is a different repo with a different workflow.
+**The same workflow publishes to PyPI**, as `gutenberg-kg`, through trusted
+publishing (since 1.47.1). PyPI accepts a version once: a bad tag can be
+deleted on GitHub, but its files on PyPI can only be yanked and replaced by a
+new version. Check the tag before pushing it.
 
-What is *not* trivially recoverable is a wrong `release-notes.md`, because the
+A wrong `release-notes.md` is also hard to take back, because the
 GitHub Release body is written from it at tag time.
 
 ---

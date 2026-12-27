@@ -62,7 +62,7 @@ IMAGE_AGENT_PLIST = Path.home() / "Library" / "LaunchAgents" / "local.gutenkg-im
 
 #: What a moot uses when MOOT_MODEL is empty (serve/entmoot.py's DEFAULT_MODEL;
 #: scripts/check_pins.py fails when the two differ).
-MOOT_DEFAULT = "Qwen3.8-27B-4bit"
+MOOT_DEFAULT = "Qwen4-35B-A3B-oQ4e-mtp"
 
 #: Hosts in VLLM_ENDPOINT_URL that mean this Mac; the last is Apple's vmnet gateway.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "host.docker.internal", "192.168.64.1"}
@@ -320,7 +320,7 @@ def check_configured(table: dict) -> int:
         wanted["MOOT_MODEL"] = moot
     elif MOOT_DEFAULT not in served:
         print(f"WARNING: moots use {MOOT_DEFAULT}, which oMLX does not have.")
-        print("  Install it, or set MOOT_MODEL in docker/.env to a model oMLX has.")
+        print("  Run `make models`, or set MOOT_MODEL in docker/.env to a model oMLX has.")
     # The worker sends the id as written, so only an exact match will do.
     missing = {key: model for key, model in wanted.items() if model not in served}
     for key, model in missing.items():
@@ -359,6 +359,18 @@ def docker_vm_gb() -> float | None:
         return None
 
 
+def tier_models(tier: dict) -> dict[str, dict]:
+    """Return the text models a tier needs, by the docker/.env key that names each.
+
+    :param tier: One tier, as in scripts/model_tiers.json.
+    :returns: ``VLLM_MODEL`` and ``MOOT_MODEL``, each ``{"repo", "id", "gb"}``.
+    """
+    return {
+        "VLLM_MODEL": {"repo": tier["llm_repo"], "id": tier["llm_id"], "gb": tier["llm_gb"]},
+        "MOOT_MODEL": {"repo": tier["moot_repo"], "id": tier["moot_model"], "gb": tier["moot_gb"]},
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     table = load_tiers()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -394,9 +406,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.model:
         tier["llm_repo"] = args.model
         tier["llm_id"] = args.model.rsplit("/", 1)[-1]
-        tier["moot_model"] = tier["llm_id"]
         tier["llm_gb"] = None
+        tier |= {"moot_repo": args.model, "moot_model": tier["llm_id"], "moot_gb": None}
     print(f"Tier: {name} ({why}); model {tier['llm_repo']} ({tier['status']})")
+    print(f"Moot model: {tier['moot_repo']}")
 
     if not OMLX_SETTINGS.exists():
         print(
@@ -412,36 +425,38 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    org, _, base = tier["llm_repo"].rpartition("/")
+    jobs = tier_models(tier)
+    models = {m["repo"]: m for m in jobs.values()}  # one entry when one model does both
     models_dir = omlx_models_dir()
-    dest = models_dir / (org or "local") / base
-    env_values = {
-        "VLLM_MODEL": tier["llm_id"],
-        "MOOT_MODEL": tier["moot_model"] or "",
-        "IMAGE_IDLE_UNLOAD_S": str(tier["image_idle_unload_s"]),
-    }
+
+    def dest(repo: str) -> Path:
+        org, _, base = repo.rpartition("/")
+        return models_dir / (org or "local") / base
+
+    env_values = {key: m["id"] for key, m in jobs.items()}
+    env_values["IMAGE_IDLE_UNLOAD_S"] = str(tier["image_idle_unload_s"])
     if args.images == "openai":
         env_values["WORKER_IMAGE_BACKEND"] = "openai"
 
-    # oMLX may already serve the model from elsewhere (the Hugging Face cache,
+    # oMLX may already serve a model from elsewhere (the Hugging Face cache,
     # under an org-prefixed id); then there is nothing to download.
     omlx = OMLX()
     online = omlx.reachable()
     image = table["image_model"]
     need_image = args.images == "local" and not image_model_cached(image["repo"])
-    found = resolve_served_id(omlx.models(), tier["llm_id"]) if online else None
+    served = omlx.models() if online else []
+    found = {repo: resolve_served_id(served, m["id"]) for repo, m in models.items()}
 
     if args.dry_run:
-        if found:
-            state = f"already served by oMLX as {found}"
-            env_values["VLLM_MODEL"] = found
-            if tier["moot_model"] == tier["llm_id"]:
-                env_values["MOOT_MODEL"] = found
-        elif has_weights(dest):
-            state = "present"
-        else:
-            state = f"to download (~{tier['llm_gb'] or '?'} GB)"
-        print(f"  model: {dest} ({state})")
+        for repo, m in models.items():
+            if found[repo]:
+                state = f"already served by oMLX as {found[repo]}"
+            elif has_weights(dest(repo)):
+                state = "present"
+            else:
+                state = f"to download (~{m['gb'] or '?'} GB)"
+            print(f"  model: {dest(repo)} ({state})")
+        env_values |= {key: found[m["repo"]] or m["id"] for key, m in jobs.items()}
         if args.images == "local":
             image_state = f"to download (~{image['gb']} GB)" if need_image else "present"
             print(f"  image model: {image['repo']} ({image_state})")
@@ -450,53 +465,61 @@ def main(argv: list[str] | None = None) -> int:
         print("Dry run: nothing changed.")
         return 0
 
-    # 1. Download, unless oMLX already serves the model.
-    if found:
-        print(f"oMLX already serves {found}; skipping the download.")
-    else:
-        if not has_weights(dest) and tier["llm_gb"]:
-            probe = models_dir if models_dir.exists() else OMLX_HOME
-            free_gb = shutil.disk_usage(probe).free / 1e9
-            if free_gb < tier["llm_gb"] * 1.1:
-                print(
-                    f"error: {free_gb:.1f} GB free; {tier['llm_repo']} needs about {tier['llm_gb']} GB.",
-                    file=sys.stderr,
-                )
-                return 1
-        print(f"Downloading into {dest} (resumes; quick if already there) ...")
-        cmd = [hf, "download", tier["llm_repo"], "--local-dir", str(dest)]
-        if subprocess.run(cmd).returncode != 0:
-            print(f"error: download of {tier['llm_repo']} failed.", file=sys.stderr)
-            return 1
-
-    # 2. Rescan and resolve the served id.
-    served_id = tier["llm_id"]
-    if online:
-        if not found:
-            if not omlx.reload():
-                print("note: oMLX has no rescan route; if the model is not listed, restart oMLX.")
-            found = resolve_served_id(omlx.models(), tier["llm_id"])
-        if found is None:
+    # 1. Download what oMLX does not already serve.
+    missing = [m for repo, m in models.items() if not found[repo]]
+    for served_id in filter(None, found.values()):
+        print(f"oMLX already serves {served_id}; skipping the download.")
+    needed_gb = sum(m["gb"] or 0 for m in missing if not has_weights(dest(m["repo"])))
+    if needed_gb:
+        probe = models_dir if models_dir.exists() else OMLX_HOME
+        free_gb = shutil.disk_usage(probe).free / 1e9
+        if free_gb < needed_gb * 1.1:
             print(
-                f"error: oMLX does not list {tier['llm_id']} after the rescan. Restart oMLX and re-run.",
+                f"error: {free_gb:.1f} GB free; the models need about {needed_gb:.1f} GB.",
                 file=sys.stderr,
             )
             return 1
-        served_id = found
-        if tier["moot_model"] == tier["llm_id"]:
-            env_values["MOOT_MODEL"] = served_id
-        env_values["VLLM_MODEL"] = served_id
+    for m in missing:
+        target = dest(m["repo"])
+        print(f"Downloading into {target} (resumes; quick if already there) ...")
+        cmd = [hf, "download", m["repo"], "--local-dir", str(target)]
+        if subprocess.run(cmd).returncode != 0:
+            print(f"error: download of {m['repo']} failed.", file=sys.stderr)
+            return 1
+
+    # 2. Rescan and resolve the served ids.
+    if online:
+        if missing:
+            if not omlx.reload():
+                print("note: oMLX has no rescan route; if a model is not listed, restart oMLX.")
+            served = omlx.models()
+        for repo, m in models.items():
+            found[repo] = resolve_served_id(served, m["id"])
+            if found[repo] is None:
+                print(
+                    f"error: oMLX does not list {m['id']} after the rescan. Restart oMLX and re-run.",
+                    file=sys.stderr,
+                )
+                return 1
+        env_values |= {key: found[m["repo"]] for key, m in jobs.items()}
     else:
         print(
-            f"note: oMLX is not answering at {omlx.base}; start it, then re-run to test the model."
+            f"note: oMLX is not answering at {omlx.base}; start it, then re-run to test the models."
         )
 
-    # 3. Test before writing, so a model oMLX refuses never becomes the default.
-    if online:
+    # 3. Test before writing, so a model oMLX refuses never becomes a default.
+    for repo, served_id in found.items() if online else ():
         print(f"Testing {served_id} on oMLX ...")
         err = omlx.smoke_test(served_id)
         if err:
             print(f"error: oMLX could not run {served_id}:\n  {err}", file=sys.stderr)
+            if any(dest(repo).glob("*.py")):
+                print(
+                    "  This model ships Python code. If that is the reason, and you trust\n"
+                    f"  https://huggingface.co/{repo}, turn on Trust Remote Code in the\n"
+                    "  model's settings in oMLX and re-run.",
+                    file=sys.stderr,
+                )
             lower = smaller_tier(table, name)
             if lower:
                 print(
@@ -531,7 +554,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Downloading the image model {image['repo']} (~{image['gb']} GB) ...")
         if subprocess.run([hf, "download", image["repo"]]).returncode != 0:
             print(
-                f"error: download of {image['repo']} failed; the text model is set up.",
+                f"error: download of {image['repo']} failed; the text models are set up.",
                 file=sys.stderr,
             )
             return 1

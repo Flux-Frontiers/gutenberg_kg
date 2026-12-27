@@ -839,7 +839,7 @@ image-agent-install:
 	@launchctl bootstrap gui/$$(id -u) $(IMAGE_AGENT_PLIST)
 	@echo "Installed $(IMAGE_AGENT_PLIST); FLUX image server on $(IMAGE_SERVER), log $(IMAGE_AGENT_LOG)"
 
-# Set up the models for this Mac's memory: download the LLM into oMLX, write
+# Set up the models for this Mac's memory: download the LLMs into oMLX, write
 # VLLM_MODEL, MOOT_MODEL and IMAGE_IDLE_UNLOAD_S to docker/.env, test it,
 # download the FLUX image model, then pull the worker image for the current
 # RUNTIME. See scripts/setup_models.py and docs/INSTALLATION.md ("Small Macs").

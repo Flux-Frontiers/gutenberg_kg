@@ -27,10 +27,10 @@ import re
 from dataclasses import asdict, dataclass, field
 
 #: The model a moot uses on oMLX unless ``--model`` or ``MOOT_MODEL`` names
-#: another. 4B models run about three times faster but quote far less reliably.
-#: A Mac of 24 GB or less cannot load it beside FLUX; `make models` sets
-#: MOOT_MODEL there (scripts/model_tiers.json).
-DEFAULT_MODEL = "Qwen3.8-27B-4bit"
+#: another. It is for Macs of 48 GB or more; on smaller ones `make models` sets
+#: MOOT_MODEL to a model that fits (scripts/model_tiers.json). docs/MODELS.md has
+#: the measurements behind both.
+DEFAULT_MODEL = "Qwen4-35B-A3B-oQ4e-mtp"
 
 #: Every ``complete`` call is capped here; the persona's word limit alone does
 #: not hold a 4B model.
