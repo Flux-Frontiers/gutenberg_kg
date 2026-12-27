@@ -8,13 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.48.0] - 2026-12-27
+
 ### Added
 
 - **`scripts/bench_moot_models.py` compares models as moot speakers.** Each
   model holds the same six moots, and the report gives its speed, load time
   and memory, and how many first-draft quotes were exact, nearly right, the
-  other book's words or invented. First drafts matter because a finished moot has already retried
-  and corrected its quotes. `docs/MODELS.md` has the first results.
+  other book's words or invented. First drafts matter because a finished moot
+  has already retried and corrected its quotes. `docs/MODELS.md` has the first
+  results.
 - **gutenberg-kg is on PyPI**, from 1.47.1: `pip install gutenberg-kg`. The
   release workflow publishes each tag's files, and can publish an existing
   release when started by hand.
