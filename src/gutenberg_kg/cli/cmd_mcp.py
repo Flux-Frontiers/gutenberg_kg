@@ -30,4 +30,11 @@ def _build_server(repo: Path, db: Path | None, vectors: Path | None, model: str 
     return build_server(repo, db, vectors, model)
 
 
-mcp_command = add_mcp_command(cli, _build_server)
+# package= is explicit: an editable install maps no import name to its
+# distribution, so kg_utils cannot find it for --write-plugin.
+PLUGIN_ENV_VARS = (
+    "GUTENKG_IMAGE_ENDPOINT",
+    "GUTENKG_IMAGE_SIZE",
+    "GUTENKG_IMAGE_STEPS",
+)
+mcp_command = add_mcp_command(cli, _build_server, package="gutenberg-kg", env_vars=PLUGIN_ENV_VARS)
