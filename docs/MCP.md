@@ -6,10 +6,48 @@ fleet's shared server base, `kg_utils.mcp`, so its first five tools have the
 same names and arguments as every other Flux-Frontiers KG server.
 
 The server reads the consolidated bundle, `bundles/gutenberg-all`, which
-`gutenkg build-corpus` builds. Build it first: a missing bundle is refused at
-session start rather than served empty, and that includes the image tools.
+`gutenkg build-corpus` builds in a checkout of the repo. The package on PyPI
+carries no books. Without a bundle the server still starts, and each tool that
+reads the corpus returns an error that names the missing file.
 
-## Install and configure
+## Claude Code plugin
+
+The `gutenkg` plugin replaces the `.mcp.json` entry below. It starts the server
+for the open project and adds the `gutenkg` skill.
+
+1. Install the tool globally. The plugin runs it and never installs Python.
+   The image tools need the `mcp` extra:
+
+   ```bash
+   uv tool install "gutenberg-kg[mcp]"
+   ```
+
+2. Add the fleet marketplace and install the plugin, in Claude Code or Codex:
+
+   ```
+   /plugin marketplace add Flux-Frontiers/KGRAG
+   /plugin install gutenkg@flux-frontiers
+   ```
+
+   The same plugin installs in Codex:
+
+   ```bash
+   codex plugin marketplace add Flux-Frontiers/KGRAG
+   codex plugin add gutenkg@flux-frontiers
+   ```
+
+3. In Claude Code's `/plugin`, turn on auto-update for `flux-frontiers`.
+
+To use the corpus from any project, set `GUTENKG_REPO` to the checkout that
+holds `bundles/gutenberg-all`. A bundle in the open project comes first. The
+image tools read `GUTENKG_IMAGE_ENDPOINT`, `GUTENKG_IMAGE_SIZE` and
+`GUTENKG_IMAGE_STEPS`, which the plugin also forwards in Codex.
+
+Remove any `gutenkg` entry from the project's `.mcp.json`, or the server starts
+twice. After you change a tool, run `gutenkg mcp --write-plugin plugin`;
+`tests/test_plugin.py` fails until you do.
+
+## Install and configure by hand
 
 The server needs the `mcp` extra, which brings the MCP SDK through
 `kgmodule-utils[mcp]`:

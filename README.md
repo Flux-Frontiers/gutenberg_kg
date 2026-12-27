@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logos/gutenbergkg_banner.png">
-    <img src="assets/logos/gutenbergkg_banner_paper.png" alt="GutenbergKG — The Knowledge Press" width="720"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Flux-Frontiers/gutenberg_kg/main/assets/logos/gutenbergkg_banner.png">
+    <img src="https://raw.githubusercontent.com/Flux-Frontiers/gutenberg_kg/main/assets/logos/gutenbergkg_banner_paper.png" alt="GutenbergKG — The Knowledge Press" width="720"/>
   </picture>
 </p>
 
@@ -248,6 +248,22 @@ The second command is a useful way to inspect retrieval without generating anyth
 client. Its first five tools -- `stats`, `query`, `pack`, `get_node` and
 `neighbors` -- have the same names on every Flux-Frontiers KG server; it adds
 `generate_image` and `corpus_imagine`.
+
+In Claude Code, install the `gutenkg` plugin. It brings the server and the
+GutenbergKG skill, and runs the globally installed `gutenkg`
+(`uv tool install "gutenberg-kg[mcp]"`):
+
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install gutenkg@flux-frontiers
+```
+
+The same plugin installs in Codex:
+
+```bash
+codex plugin marketplace add Flux-Frontiers/KGRAG
+codex plugin add gutenkg@flux-frontiers
+```
 
 ```bash
 gutenkg build-corpus          # the server reads bundles/gutenberg-all

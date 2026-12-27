@@ -1,0 +1,20 @@
+{
+  "name": "gutenkg",
+  "version": "1.47.1",
+  "description": "The Knowledge Press \u2014 universal ingestion engine for digitized text corpora",
+  "author": {
+    "name": "Eric G. Suchanek, PhD"
+  },
+  "homepage": "https://github.com/Flux-Frontiers/gutenberg_kg",
+  "repository": "https://github.com/Flux-Frontiers/gutenberg_kg",
+  "license": "Elastic-2.0",
+  "keywords": [
+    "knowledge-graph",
+    "gutenberg",
+    "internet-archive",
+    "dockg",
+    "kgrag",
+    "nlp",
+    "knowledge-press"
+  ]
+}

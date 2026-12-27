@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "gutenkg": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/gutenkg-mcp",
+      "args": [
+        "--repo",
+        "${CLAUDE_PROJECT_DIR}"
+      ]
+    }
+  }
+}

@@ -14,8 +14,10 @@ description: >
 
 # gutenkg Skill
 
-`gutenkg` is the CLI for GutenbergKG. Run it from the gutenberg_kg repo root
-after `poetry install`: `cd ~/repos/gutenberg_kg` first. Every relative path
+`gutenkg` is the CLI for GutenbergKG. The plugin's MCP server runs the global
+tool (`uv tool install "gutenberg-kg[mcp]"`). The corpus workflows below run
+from the gutenberg_kg repo root after `poetry install`:
+`cd ~/repos/gutenberg_kg` first. Every relative path
 in this skill is relative to that root.
 
 Repo: `~/repos/gutenberg_kg` (https://github.com/Flux-Frontiers/gutenberg_kg)

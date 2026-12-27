@@ -2093,14 +2093,14 @@ viz3d = ["PyQt5 (>=5.15.0)", "markdown (>=3.6)", "param (>=2.0.0)", "pyvista (>=
 
 [[package]]
 name = "kgmodule-utils"
-version = "0.39.1"
+version = "0.40.0"
 description = "Shared types, graph store, semantic index, and pipeline base for the KGModule SDK"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "kgmodule_utils-0.39.1-py3-none-any.whl", hash = "sha256:9d0b5dcc3348406de64c8a42db0a4bbb5a2fb8e64faf951487b041083b854241"},
-    {file = "kgmodule_utils-0.39.1.tar.gz", hash = "sha256:e92e8d23f29a0d4f6dd01431f53a317a592eee792dcaed7bd72b0922a4080e45"},
+    {file = "kgmodule_utils-0.40.0-py3-none-any.whl", hash = "sha256:e4bcd06e787c25c4cbdeeaa498eb0655b5bb89d6dad385f839819a5cecf8277a"},
+    {file = "kgmodule_utils-0.40.0.tar.gz", hash = "sha256:67e19182d414da8002e37fa8c267d7f7950234102927e88e6dec3a51e90860a3"},
 ]
 
 [package.dependencies]
