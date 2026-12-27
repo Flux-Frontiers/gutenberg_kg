@@ -571,8 +571,11 @@ No HuggingFace account or license acceptance is required for this model.
 The `gutenkg` MCP server serves the consolidated bundle (`bundles/gutenberg-all`)
 through the fleet's five canonical tools — `stats`, `query`, `pack`, `get_node`,
 `neighbors` — and adds `generate_image` and `corpus_imagine`. Build the bundle
-first (`gutenkg build-corpus`): a missing bundle is refused. Install the MCP
-extra, then add the server to your `.mcp.json` in the repo root:
+first (`gutenkg build-corpus`): without it the corpus tools return an error.
+
+In Claude Code and Codex, install the `gutenkg` plugin; see
+[MCP.md](MCP.md#claude-code-plugin). In another client, install the MCP extra,
+then add the server to your `.mcp.json` in the repo root:
 
 ```bash
 pip install -e ".[mcp]"

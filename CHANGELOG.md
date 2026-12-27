@@ -15,6 +15,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   and memory, and how many first-draft quotes were exact, nearly right, the
   other book's words or invented. First drafts matter because a finished moot has already retried
   and corrected its quotes. `docs/MODELS.md` has the first results.
+- **gutenberg-kg is on PyPI**, from 1.47.1: `pip install gutenberg-kg`. The
+  release workflow publishes each tag's files, and can publish an existing
+  release when started by hand.
+- **A Claude Code and Codex plugin, `gutenkg`.** It starts the MCP server for
+  the open project and carries the skill. `gutenkg mcp --write-plugin plugin`
+  generates it, and a test fails when it is stale. The lock moves to
+  kgmodule-utils 0.40.0, which writes the Codex files, and so does the worker
+  image's pin. The repo's own `gutenkg` entry leaves `.mcp.json`.
 
 ### Changed
 
@@ -30,6 +38,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`make models` picks Qwen4 to write answers on Macs of 48 GB or more**, in
   place of Qwen3.6-35B-A3B. One model, `Qwen4-35B-A3B-oQ4e-mtp` (35.2 GB), now
   does both jobs there.
+
+### Fixed
+
+- The README banner uses absolute URLs, so it also shows on PyPI.
 
 ## [1.47.1] - 2026-12-26
 
