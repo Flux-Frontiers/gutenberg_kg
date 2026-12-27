@@ -3,6 +3,12 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Publish a release that is already on GitHub, without a new tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish to PyPI, for example v1.2.3
+        required: true
 
 permissions:
   contents: write  # needed to create GitHub Releases and upload assets
@@ -10,6 +16,7 @@ permissions:
 jobs:
   release:
     name: Build & Release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
     steps:
@@ -46,3 +53,29 @@ jobs:
               --title "GutenbergKG $TAG" \
               --notes-file release-notes.md
           fi
+
+  publish:
+    name: Publish to PyPI
+    needs: release
+    # After a tag's release job, or on its own when started by hand.
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/gutenberg-kg
+    permissions:
+      contents: read   # download the release's files
+      id-token: write  # PyPI trusted publishing
+    steps:
+      # The files on the GitHub Release, not a rebuild, so PyPI and GitHub
+      # carry the same bytes.
+      - name: Download the release's wheel and sdist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.whl' --pattern '*.tar.gz' --dir dist
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
