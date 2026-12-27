@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **gutenberg-kg is on PyPI**, from 1.47.1: `pip install gutenberg-kg`. The
+  release workflow publishes each tag's files, and can publish an existing
+  release when started by hand.
+
+### Fixed
+
+- The README banner uses absolute URLs, so it also shows on PyPI.
+
 ## [1.47.1] - 2026-12-26
 
 ### Changed

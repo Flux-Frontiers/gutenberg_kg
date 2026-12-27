@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logos/gutenbergkg_banner.png">
-    <img src="assets/logos/gutenbergkg_banner_paper.png" alt="GutenbergKG — The Knowledge Press" width="720"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Flux-Frontiers/gutenberg_kg/main/assets/logos/gutenbergkg_banner.png">
+    <img src="https://raw.githubusercontent.com/Flux-Frontiers/gutenberg_kg/main/assets/logos/gutenbergkg_banner_paper.png" alt="GutenbergKG — The Knowledge Press" width="720"/>
   </picture>
 </p>
 
