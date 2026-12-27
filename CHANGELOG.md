@@ -38,6 +38,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`make models` picks Qwen4 to write answers on Macs of 48 GB or more**, in
   place of Qwen3.6-35B-A3B. One model, `Qwen4-35B-A3B-oQ4e-mtp` (35.2 GB), now
   does both jobs there.
+- **`make models` picks Qwen3 8B to write answers on Macs of 32-36 GB**, in
+  place of Qwen3.8-27B-4bit. On 44 dated diary questions both found the right
+  day 35 times, and the 27B took 2.5 times as long to answer.
+- **A tree's height shows its book's size, as in the web and app forests.** The
+  Python layout now uses their power law instead of a logarithm. The smallest
+  book stands 9 units tall instead of 23, and the tallest is still 45.
+- **The lock and the worker image** move to kg-rag 0.30.0, doc-kg 0.33.0 and
+  diary-kg 0.108.1. The kgmodule-utils minimum rises to 0.40.0, which the
+  `gutenkg` plugin needs.
 
 ### Fixed
 

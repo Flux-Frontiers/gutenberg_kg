@@ -469,7 +469,7 @@ does not change them. The tiers are in `scripts/model_tiers.json`:
 | --- | --- | --- | --- | --- |
 | small | 16 GB or less | `Qwen3-8B-MLX-4bit` | 4.1 GB | estimate |
 | medium | 18-24 GB | `Qwen3-8B-MLX-4bit` | 4.1 GB | measured on a 24 GB Mac |
-| large | 32-36 GB | `Qwen3.8-27B-4bit` | 15.7 GB | estimate |
+| large | 32-36 GB | `Qwen3-8B-MLX-4bit` | 4.1 GB | estimate |
 | xl | 48 GB or more | `Qwen4-35B-A3B-oQ4e-mtp` | 35.2 GB | measured on 64 GB Macs |
 
 `VLLM_MODEL` does two jobs: it writes answers, and it rewrites passages into
@@ -483,7 +483,7 @@ more memory, a larger model gives more faithful answers and pictures.
 | Model ID in oMLX | Weights | Answer | Image rewrite | Notes |
 | --- | --- | --- | --- | --- |
 | `Qwen3-4B-Instruct-2507-MLX-8bit` | 4 GB | 5-12 s | 1-2 s | Adds interpretation the passages do not support. Ignores the rewrite prompt's accuracy rules: Lot's wife stands beside the pillar of salt instead of becoming it. |
-| `Qwen3-8B-MLX-4bit` (default) | 4 GB | 2-6 s | 1-4 s | The default, and the `make models` choice up to 24 GB. A thinking model; the worker turns thinking off. Follows the accuracy rules: Lot's wife becomes the pillar. Fits beside FLUX on a 24 GB Mac, with little to spare; see [Small Macs](#small-macs-16-24-gb). |
+| `Qwen3-8B-MLX-4bit` (default) | 4 GB | 2-6 s | 1-4 s | The default, and the `make models` choice up to 36 GB. A thinking model; the worker turns thinking off. Follows the accuracy rules: Lot's wife becomes the pillar. Fits beside FLUX on a 24 GB Mac, with little to spare; see [Small Macs](#small-macs-16-24-gb). |
 | `Jundot--Qwen3.6-35B-A3B-oQ4e-mtp` | 20 GB | 2.5-7 s | 1-2 s | Mixture of experts: 35B parameters, 3B active per token, so it runs at small-model speed. Follows the accuracy rules. Fastest answers measured. |
 | `Qwen3.8-27B-oQ4e-mtp` (Jundot) | 16 GB | 6-11 s | about 9.5 s | Most faithful pictures, slowest rewrite. |
 | `Qwen3.8-27B-4bit` | 15 GB | 12-18 s | about 7 s | Same quality as the Jundot build, slower. |
@@ -497,12 +497,24 @@ questions through the worker on a 64 GB M4 Pro (2026-12-25) it gave the main
 fact in 18 and took 8.2 s an answer; Qwen3.6-35B-A3B gave it in 17 and took
 5.9 s. Qwen4 writes longer answers.
 
+The answer models were compared again on 2026-12-27, on a 64 GB M5 Max, with 44
+diary questions whose dates are known and 20 answers written three times:
+
+| Model | Right day found, of 44 | Main fact in the answer, of 60 | Median answer | Memory |
+| --- | --- | --- | --- | --- |
+| `Qwen3-8B-MLX-4bit` | 35 | 52 | 6.1 s | 4.6 GB |
+| `Qwen3.8-27B-4bit` | 35 | 57 | 15.3 s | 16.9 GB |
+| `Qwen4-35B-A3B-oQ4e-mtp` | 40 | 58 | 5.6 s | 37.0 GB |
+
+The 27B was the choice for 32-36 GB until then. It found no more days than the
+8B and took 2.5 times as long.
+
 Size the model to memory. The weights must fit beside the FLUX image server
 (4.6 GB of weights, but 12-15 GB in memory once it has rendered), the worker
 container's VM and macOS:
 
-- **24 GB or less:** `Qwen3-8B-MLX-4bit`, the default. Measured on 24 GB; 16 GB is an estimate from its size.
-- **32 GB:** a 27B model fits, or Qwen3.6-35B-A3B if images are rendered elsewhere.
+- **36 GB or less:** `Qwen3-8B-MLX-4bit`, the default. Measured on 24 GB; 16 GB is an estimate from its size.
+  On 32 GB a 27B model also fits, or Qwen3.6-35B-A3B if images are rendered elsewhere.
 - **48 GB or more:** `Qwen4-35B-A3B-oQ4e-mtp` with FLUX on the same Mac. Fully loaded it
   takes 37 GB; when that does not fit, oMLX reads part of it from SSD and it
   holds about 23 GB. Measured on 64 GB; 48 GB is an estimate.
@@ -572,8 +584,8 @@ than the first, because the Mac was swapping. On the same Mac:
   whole 21 GB limit.
 
 For a larger model on a 24 GB Mac, render images with OpenAI
-(`make models TIER=large IMAGES=openai`, with `OPENAI_API_KEY` set) and
-leave the FLUX server stopped. This has not been measured.
+(`make models MODEL=mlx-community/Qwen3.8-27B-4bit IMAGES=openai`, with
+`OPENAI_API_KEY` set) and leave the FLUX server stopped. This has not been measured.
 
 Moots use `MOOT_MODEL` on oMLX, or `Qwen4-35B-A3B-oQ4e-mtp` when it is empty.
 That model does not fit on these Macs, so `make models` also downloads

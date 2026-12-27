@@ -111,3 +111,14 @@ def test_drooping_trees_keep_every_leaf_on_the_wood(genre):
     undrooped = grow_tree_geometry(nodes, edges, slug=slug, genre="philosophy")
     extent = np.linalg.norm(undrooped.crown.max(axis=0) - undrooped.crown.min(axis=0))
     assert gaps.max() < 0.1 * extent
+
+
+def test_trunk_height_follows_the_web_forest():
+    # knowledge_press's growTree.ts: min(6 * (chunks / 52) ** 0.274, 30) metres.
+    # This layout draws the same curve at 1.5 units to the metre.
+    for n_sections, per in ((4, 13), (12, 35), (50, 60), (200, 100)):
+        slug = "a_book"
+        layout = ForestLayout(book_genre_map={slug: "philosophy"})
+        layout.compute(*_book(slug, n_sections, per))
+        web = min(6 * (n_sections * per / 52) ** 0.274, 30)
+        assert layout.book_trunks[slug][1] == pytest.approx(1.5 * web)
