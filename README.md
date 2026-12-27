@@ -249,6 +249,22 @@ client. Its first five tools -- `stats`, `query`, `pack`, `get_node` and
 `neighbors` -- have the same names on every Flux-Frontiers KG server; it adds
 `generate_image` and `corpus_imagine`.
 
+In Claude Code, install the `gutenkg` plugin. It brings the server and the
+GutenbergKG skill, and runs the globally installed `gutenkg`
+(`uv tool install "gutenberg-kg[mcp]"`):
+
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install gutenkg@flux-frontiers
+```
+
+The same plugin installs in Codex:
+
+```bash
+codex plugin marketplace add Flux-Frontiers/KGRAG
+codex plugin add gutenkg@flux-frontiers
+```
+
 ```bash
 gutenkg build-corpus          # the server reads bundles/gutenberg-all
 gutenkg mcp --manifest        # list the tools without opening the bundle
