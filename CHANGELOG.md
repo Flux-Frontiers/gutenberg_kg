@@ -44,6 +44,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **A tree's height shows its book's size, as in the web and app forests.** The
   Python layout now uses their power law instead of a logarithm. The smallest
   book stands 9 units tall instead of 23, and the tallest is still 45.
+- **The image server unloads FLUX after five idle minutes on every Mac.**
+  `make models` set `IMAGE_IDLE_UNLOAD_S=300` only up to 24 GB, and larger Macs
+  kept the model in memory until a restart. Reloading is cheap: a picture took
+  1.6 s after an unload against 1.2 s before on an M5 Max, and 8.1 s against
+  7.4 s on an M4 Pro. An existing Mac needs `make models`, then
+  `make image-agent-install`.
 - **The lock and the worker image** move to kg-rag 0.30.0, doc-kg 0.33.0 and
   diary-kg 0.108.1. The kgmodule-utils minimum rises to 0.40.0, which the
   `gutenkg` plugin needs.

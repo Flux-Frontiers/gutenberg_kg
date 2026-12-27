@@ -518,9 +518,9 @@ To keep the FLUX server running on a Mac, run `make image-agent-install`
 after that first `make image-server`. It installs the LaunchAgent
 `local.gutenkg-image`, which starts the server at login and restarts it if it
 exits. `make image-agent-uninstall` removes it. With `IMAGE_IDLE_UNLOAD_S` set
-in `docker/.env` (`make models` sets 300 on Macs of 24 GB or less), the server
-drops FLUX's 12-15 GB after that many idle seconds and reloads it on the next
-render; re-run `make image-agent-install` after changing it.
+in `docker/.env` (`make models` sets 300), the server drops FLUX's 12-15 GB
+after that many idle seconds and reloads it on the next render; re-run
+`make image-agent-install` after changing it.
 
 #### 2. oMLX — local VLM server
 

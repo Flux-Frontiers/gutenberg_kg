@@ -47,6 +47,9 @@ class TestTierTable:
             table["tiers"]["xl"]
         ]
 
+    def test_every_tier_unloads_an_idle_image_model(self, table):
+        assert {t["image_idle_unload_s"] for t in table["tiers"].values()} == {300}
+
 
 class TestPickTier:
     @pytest.mark.parametrize(
