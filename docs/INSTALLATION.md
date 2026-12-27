@@ -553,8 +553,8 @@ left over depends mostly on two other programs:
 
 - **The FLUX image server** loads its model on the first render. It held
   12-15 GB from then on until it was restarted. `IMAGE_IDLE_UNLOAD_S` now
-  unloads it after that many idle seconds; `make models` sets 300 on these
-  Macs, and the next render loads it again.
+  unloads it after that many idle seconds; `make models` sets 300 on every
+  Mac, and the next render loads it again.
 - **Docker's VM** keeps the memory it has used, even when the containers are
   idle. With Docker Desktop set to 7.7 GB, the VM held about 10.7 GB of the
   Mac's memory. Set it to about 4 GB (Docker Desktop > Settings > Resources).

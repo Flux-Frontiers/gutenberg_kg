@@ -33,7 +33,7 @@
       "moot_repo": "mlx-community/gemma-4-12B-it-4bit",
       "moot_model": "gemma-4-12B-it-4bit",
       "moot_gb": 6.7,
-      "image_idle_unload_s": 0,
+      "image_idle_unload_s": 300,
       "status": "estimate: the medium tier's model, unmeasured on 36 GB"
     },
     "xl": {
@@ -44,7 +44,7 @@
       "moot_repo": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
       "moot_model": "Qwen4-35B-A3B-oQ4e-mtp",
       "moot_gb": 35.2,
-      "image_idle_unload_s": 0,
+      "image_idle_unload_s": 300,
       "status": "measured 2026-12-25 on 64 GB Macs"
     }
   }
