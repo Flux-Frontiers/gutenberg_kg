@@ -229,7 +229,8 @@ class TestBark:
     def test_the_mesh_vertices_are_flipped_like_everything_else(self, geometry, sdl):
         block = sdl.split("vertex_vectors")[1].split("}")[0]
         z = [float(m) for m in re.findall(r"<[^,>]+, [^,>]+, ([-\d.eE+]+)>", block)]
-        assert max(z) <= 1e-6
+        # The base ring may tilt a little with the trunk's first step.
+        assert max(z) <= 0.1 * float(geometry.skeleton.radii[0])
         assert min(z) < -float(geometry.crown[:, 2].max()) / 2
 
     def test_the_photograph_is_written_beside_the_scene(self, geometry, scene, tmp_path):

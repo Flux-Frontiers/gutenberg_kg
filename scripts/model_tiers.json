@@ -27,14 +27,14 @@
     },
     "large": {
       "max_ram_gb": 36,
-      "llm_repo": "mlx-community/Qwen3.8-27B-4bit",
-      "llm_id": "Qwen3.8-27B-4bit",
-      "llm_gb": 15.7,
+      "llm_repo": "Qwen/Qwen3-8B-MLX-4bit",
+      "llm_id": "Qwen3-8B-MLX-4bit",
+      "llm_gb": 4.1,
       "moot_repo": "mlx-community/gemma-4-12B-it-4bit",
       "moot_model": "gemma-4-12B-it-4bit",
       "moot_gb": 6.7,
       "image_idle_unload_s": 0,
-      "status": "estimate"
+      "status": "estimate: the medium tier's model, unmeasured on 36 GB"
     },
     "xl": {
       "max_ram_gb": null,

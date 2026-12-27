@@ -2,7 +2,7 @@
 viz3d.py — 3-D Knowledge Tree Forest visualiser for GutenbergKG.
 
 Each book is rendered as a tree:
-  - Trunk   → document node (brown cylinder, height ∝ log(chunk_count))
+  - Trunk   → document node (brown cylinder, height grows with chunk count)
   - Branches → section nodes (forest-green spheres radiating from trunk apex)
   - Leaves   → chunk nodes (light-green spheres clustered around each section)
   - Spores   → entity / topic nodes (gold dots floating above the canopy)
