@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `build-corpus` embeds chunks and sections only, the two kinds the worker and
+  the app search. Topics, entities, keywords and documents stay in the graph
+  but no longer get vectors, which were 47% of the bundle's vector store and
+  never read by either. Worker and app search results do not change. The
+  local tools that call `DocKG.query` with no kind filter (`gutenkg imagine`,
+  the `gutenkg` MCP server) now seed on chunks and sections only and return
+  different passages. Takes effect at the next full build; `--update` on an
+  older bundle prunes the unused vectors.
+
 ## [1.48.0] - 2026-12-27
 
 ### Added

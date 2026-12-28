@@ -83,6 +83,12 @@ NON_GENRE_DIRS = {"authors", "diaries"}
 # hop-expansion path (per-book CLI queries, viz3d arcs), not this bundle.
 DEFAULT_SIMILAR_K = 8
 
+# Node kinds that get a vector. The worker (serve/handler.py) and the app export
+# (export_swift.SEARCHED_KINDS) search these two kinds and nothing else, so
+# vectors for topics, entities, keywords and documents were written and never
+# read: 47% of the bundle's vector store. The kinds stay in graph.sqlite.
+EMBED_KINDS: tuple[str, ...] = ("chunk", "section")
+
 # Per-genre default chunk strategy.  Genres not listed here get "semantic".
 # "verse" fires the VerseChunker which respects chapter:verse numbering and
 # also auto-detects verse format (>10% of lines match ^\d+:\d+\s).
@@ -696,6 +702,10 @@ def run_build_corpus(genres: list[str], opts: BuildCorpusOptions) -> int:
             vector_backend="sqlite-vec",
             vectors_path=vectors_path,
         )
+        # Embedding, the index build and the --update prune all read the kinds
+        # from this one index object. Set on the index rather than passed to
+        # DocKG: the attribute exists in every doc-kg this project supports.
+        kg_all.index.index_kinds = EMBED_KINDS
         # Resolve the effective device to pick the embedding path: CPU can fan
         # out across processes safely; MPS/CUDA cannot (one shared allocator).
         # `auto` prefers a GPU when available (MPS on Macs, CUDA elsewhere —

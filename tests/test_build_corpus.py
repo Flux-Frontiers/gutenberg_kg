@@ -354,3 +354,22 @@ class TestRunBuildCorpusEarlyExits:
         opts = BuildCorpusOptions(dry_run=True, quiet=True)
         rc = run_build_corpus(["philosophy", "curiosities"], opts)
         assert rc == 0
+
+
+# --- embedded kinds ----------------------------------------------------------
+
+
+def test_embedded_kinds_are_the_searched_kinds():
+    """A kind the worker or the app searches must be embedded, and no other is.
+
+    ``export_swift.SEARCHED_KINDS`` is the app's list; the worker's filter is a
+    literal in ``serve/handler.py``. If the three drift apart, a searched kind
+    has no vectors and returns nothing.
+    """
+    from gutenberg_kg.build_corpus import EMBED_KINDS
+    from gutenberg_kg.export_swift import SEARCHED_KINDS
+    from gutenberg_kg.serve import handler
+
+    assert set(EMBED_KINDS) == set(SEARCHED_KINDS)
+    quoted = ", ".join(f"'{kind}'" for kind in EMBED_KINDS)
+    assert handler._DIARY_WHERE == f"kind IN ({quoted})"
