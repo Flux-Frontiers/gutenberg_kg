@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- KG pins: kgmodule-utils 0.41.0, in the lock and the worker Dockerfile.
+
 ### Fixed
 
 - `gutenkg snapshot save` says when nothing changed and nothing was saved. It
