@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.49.0] - 2026-12-28
+
+### Added
+
+- `analysis/HISTORICAL_EMBEDDING_RECALL_20261227.md`: a survey and measured
+  comparison of embedding models for the diaries. On 47 diary questions
+  BGE-small put the right day in the top ten for 34 and Arctic-Embed-m-v1.5
+  for 38 to 40. It recommends no model change yet. The dev group gains
+  `datasets`, `einops` and `nltk` for its scripts.
+
 ### Changed
 
 - `build-corpus` embeds chunks and sections only, the two kinds the worker and
