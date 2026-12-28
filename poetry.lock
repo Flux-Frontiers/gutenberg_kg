@@ -1237,19 +1237,19 @@ word-list = ["pyahocorasick"]
 
 [[package]]
 name = "diary-kg"
-version = "0.108.1"
+version = "0.109.0"
 description = "A knowledge graph builder and semantic search engine for diaries and journals"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "diary_kg-0.108.1-py3-none-any.whl", hash = "sha256:662ab28600522a9e86422c15a0113a5b60e7d11068f34a1bb57eec5e8f61255e"},
-    {file = "diary_kg-0.108.1.tar.gz", hash = "sha256:0e62ca5ee6bf2d3dedce5cb7c8286774177a703fa9156ddb9ea916836f9e9d91"},
+    {file = "diary_kg-0.109.0-py3-none-any.whl", hash = "sha256:2463cdb1071e171e06e6da5a7acb7c267a9932f54d0b86d89eab3536cfae6a42"},
+    {file = "diary_kg-0.109.0.tar.gz", hash = "sha256:9fff639dd44b816e4f947e964f0c8bdca2aece5b68a6eea8adf441bd5cd34f55"},
 ]
 
 [package.dependencies]
 click = ">=8.1.0,<9"
-doc-kg = ">=0.33.0"
+doc-kg = ">=0.34.0"
 kgmodule-utils = {version = ">=0.40.0", extras = ["mcp"]}
 numpy = ">=1.24.0"
 pandas = ">=2.0.0"
@@ -1291,14 +1291,14 @@ files = [
 
 [[package]]
 name = "doc-kg"
-version = "0.33.0"
+version = "0.34.0"
 description = "A tool to build a semantically searchable knowledge graph from markdown and text documents"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "doc_kg-0.33.0-py3-none-any.whl", hash = "sha256:fcade4a5bcc64e4117608ec17e4b1f15f0bba7901fd0dc3ccd83f78d3b1a0b1b"},
-    {file = "doc_kg-0.33.0.tar.gz", hash = "sha256:a1118de7c46662d9e280e4d33d35ee9438477bc88e523d390098af3f672ac8cc"},
+    {file = "doc_kg-0.34.0-py3-none-any.whl", hash = "sha256:9f8b74ce0bf3911d78fbf97127b349aecf5e65a29889c9a895860c2eb3184976"},
+    {file = "doc_kg-0.34.0.tar.gz", hash = "sha256:33c3d1b693af6da9d87bcc915b92763c81e738bc21a85859968afa136be8e6ae"},
 ]
 
 [package.dependencies]
@@ -7248,4 +7248,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "e01ccaa872c3d1d5dfb0e8736266376e38bed4f5906543f0e0f550a94bccb96b"
+content-hash = "af728bfc8f95e4c3686a31d84201533d596aae243c9d844f78ae0486e907f460"

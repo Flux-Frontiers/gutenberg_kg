@@ -18,6 +18,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   the `gutenkg` MCP server) now seed on chunks and sections only and return
   different passages. Takes effect at the next full build; `--update` on an
   older bundle prunes the unused vectors.
+- KG pins: doc-kg 0.34.0, diary-kg 0.109.0, kg-rag floor 0.30.0. With
+  diary-kg 0.109.0, `build-diaries` embeds chunks only; an existing diary
+  index shrinks when rebuilt with `--force`.
 
 ## [1.48.0] - 2026-12-27
 
