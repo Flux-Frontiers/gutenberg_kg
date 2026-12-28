@@ -242,6 +242,10 @@ def build_diary_index(
         with DiaryKG(root=diary_dir, model=DIARY_EMBED_MODEL) as kg:
             kg.rebuild_index()
         _clean_chunk_texts(sqlite_path)
+        # The notes cut from the text travel with the index, for the readers.
+        notes = diary_dir / ".diary_notes.json"
+        if notes.is_file():
+            shutil.copyfile(notes, diarykg_dir / "notes.json")
     except (AttributeError, TypeError, NameError):
         # Signature drift against diary_kg. Identical for every diary, so let it
         # abort with a traceback rather than be reported as a per-diary failure.

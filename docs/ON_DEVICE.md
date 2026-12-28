@@ -140,13 +140,17 @@ four diaries merged into `diaries.pack`. The prefix keeps the id unique while
 leaving it an opaque string, which is all either retrieval engine treats it
 as.
 
-`editor_note` is 1 on a diary passage that is nine-tenths or more editor's
-note, counted by following the square brackets through each diary day. Such a
+`editor_note` is 1 on an editor's note. The notes are cut from a diary before
+it is split, and the export gives each one a passage of its own after the
+passage it stood in. A passage that is still nine-tenths or more note, counted
+by following the square brackets through each diary day, is marked too. Such a
 passage has no vector (`vector_index` is NULL) and no row in the word index,
 so neither search finds it, and it stays in the pack for the reader. Notes
 are in modern words and came before the diarist's own text in search. A day
 whose brackets do not pair is left unmarked. The worker's diary search does
-not use this column.
+not use this column: the notes are not in its index either. In a diary built
+with `gutenkg chunk-diaries --search-notes` the notes stay in the text, are
+searched, and are not marked.
 
 The dense query is one join against a dense row index:
 

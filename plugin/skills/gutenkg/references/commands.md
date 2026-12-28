@@ -391,6 +391,9 @@ gutenkg chunk-diaries
 Parses each diary's full text into a dated `.diary_source.psv` using the format named
 by its `.diary_format`, then splits that into timestamped entry files under `.diary/`.
 
+Editor's notes and footnotes are shown to the reader and not searched. `--search-notes`
+leaves them in the text that is searched; rebuild the indices after changing it.
+
 ---
 
 ## build-diaries

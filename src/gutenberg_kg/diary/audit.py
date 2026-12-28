@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from gutenberg_kg.diary.notes import NOTES_FILE_NAME, notes_searched, with_notes
 from gutenberg_kg.diary.parser import ParsedEntry, get_parser
 
 DIARIES_ROOT = Path("corpus/diaries")
@@ -254,14 +255,17 @@ def audit_diary(spec: DiarySpec) -> AuditResult:
 
 
 def audit_rows(entries: list[ParsedEntry]) -> list[str]:
-    """One TSV row per entry: date, source line, first 12 hex of the content's SHA-256.
+    """One TSV row per entry: date, source line, first 12 hex of the text's SHA-256.
+
+    The text hashed is the entry as the source prints it, notes included, so
+    a change to what counts as a note moves no row.
 
     :param entries: Parsed entries in file order.
     :return: Rows without trailing newlines, header first.
     """
     rows = ["date\tsource_line\tcontent_sha256"]
     for e in entries:
-        digest = hashlib.sha256(e.content.encode("utf-8")).hexdigest()[:12]
+        digest = hashlib.sha256(e.original.encode("utf-8")).hexdigest()[:12]
         rows.append(f"{e.timestamp.date().isoformat()}\t{e.source_line}\t{digest}")
     return rows
 
@@ -336,6 +340,15 @@ def chunk_coverage(entries: list[ParsedEntry], chunks_dir: Path) -> list[tuple[d
     return problems
 
 
+def searched_entries(spec: DiarySpec, entries: list[ParsedEntry]) -> list[ParsedEntry]:
+    """The entries as the diary was last split: its notes in the text, or not.
+
+    :param spec: The diary.
+    :param entries: Its parsed entries.
+    """
+    return with_notes(entries) if notes_searched(spec.directory / NOTES_FILE_NAME) else entries
+
+
 def main(argv: list[str] | None = None) -> int:
     """Audit every diary; with ``--write``, rewrite their committed entry lists.
 
@@ -362,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
     for r in results:
         if not r.spec.chunks_dir.is_dir():
             continue
-        problems = chunk_coverage(r.entries, r.spec.chunks_dir)
+        problems = chunk_coverage(searched_entries(r.spec, r.entries), r.spec.chunks_dir)
         print(f"{r.spec.folder}: chunks keep the text of {len(r.entries) - len(problems)} entries")
         if problems:
             failed_coverage = True

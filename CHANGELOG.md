@@ -8,6 +8,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Editor's notes stay in a diary for the reader and are no longer searched.**
+  The parser follows the square brackets through each dated entry and takes
+  out every note of 40 characters or more, and every Footnote, Sidenote and
+  Illustration: 877 in Pepys, 467 in Evelyn, 117 in Boswell. Only the
+  diarist's own text is split, embedded and searched. The notes go to
+  `.diary_notes.json`, copied into `.diarykg/notes.json`; `export-swift` and
+  the worker's diary reader put each one back as a paragraph of its own after
+  the passage it was cut from. No searchable passage then holds a note (857
+  did). Five entries whose brackets do not pair are corrected by a table; a
+  new one fails the parse. No model is involved. Needs the four diaries
+  rebuilt and a new export. Of 47 test questions the right day is in the first
+  ten for 29, against 32 with the notes searched as they are in 1.49.0
+  (measured 2026-12-24).
+
+### Added
+
+- **`gutenkg chunk-diaries --search-notes`**, or `make build-diaries
+  SEARCH_NOTES=1`, leaves the notes in the entry text so they are searched too.
+  `.diary_notes.json` records the choice, and `export-swift` then marks no
+  passage as a note. It is a build option because a note that can be searched
+  needs a vector in every store: it takes effect at the next rebuild and
+  export.
+
+### Fixed
+
+- **The transcriber's lists of quotable lines are no longer part of Pepys.**
+  Each year ended with an "ETEXT EDITOR'S BOOKMARKS" list that joined 31
+  December, so a search for a famous line found that day.
+- **Text after a date that cannot be is kept.** "31st, Sir Richard Stayner..."
+  inside the entry for 20 February 1662 opened a day that does not exist, and
+  the text was dropped.
+
 ## [1.49.0] - 2026-12-28
 
 ### Added
