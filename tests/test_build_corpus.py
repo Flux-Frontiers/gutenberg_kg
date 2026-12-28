@@ -373,3 +373,28 @@ def test_embedded_kinds_are_the_searched_kinds():
     assert set(EMBED_KINDS) == set(SEARCHED_KINDS)
     quoted = ", ".join(f"'{kind}'" for kind in EMBED_KINDS)
     assert handler._DIARY_WHERE == f"kind IN ({quoted})"
+
+
+# --- a full build starts from a fresh vector file -----------------------------
+
+
+def test_remove_vector_store_deletes_the_file_and_its_wal_files(tmp_path):
+    """The store and both SQLite side files go; a neighbor file stays."""
+    from gutenberg_kg.build_corpus import remove_vector_store
+
+    vectors = tmp_path / "vectors.sqlite"
+    for name in ("vectors.sqlite", "vectors.sqlite-wal", "vectors.sqlite-shm", "graph.sqlite"):
+        (tmp_path / name).write_bytes(b"x")
+
+    remove_vector_store(vectors)
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["graph.sqlite"]
+
+
+def test_remove_vector_store_tolerates_a_missing_store(tmp_path):
+    """The first build of a bundle has no vector file yet."""
+    from gutenberg_kg.build_corpus import remove_vector_store
+
+    remove_vector_store(tmp_path / "vectors.sqlite")
+
+    assert list(tmp_path.iterdir()) == []

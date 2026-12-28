@@ -22,6 +22,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   diary-kg 0.109.0, `build-diaries` embeds chunks only; an existing diary
   index shrinks when rebuilt with `--force`.
 
+### Fixed
+
+- A full `build-corpus` writes a fresh `vectors.sqlite`. It used to drop the
+  tables inside the old file, and SQLite keeps a file's size when tables are
+  dropped, so a build that wrote fewer vectors left the difference as empty
+  space: 581 MB of a 1.33 GB file after the change above. `--update` still
+  writes into the existing file. Restart anything that has the bundle open
+  after a full build.
+
 ## [1.48.0] - 2026-12-27
 
 ### Added

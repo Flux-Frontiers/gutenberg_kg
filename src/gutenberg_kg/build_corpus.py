@@ -491,6 +491,20 @@ def write_product_json(
 # ---------------------------------------------------------------------------
 
 
+def remove_vector_store(vectors_path: Path) -> None:
+    """Delete a sqlite-vec store and its WAL side files.
+
+    A wipe inside doc-kg drops the tables but keeps the file, and SQLite does
+    not shrink a file when tables are dropped: a full build that writes fewer
+    vectors than the last one left the difference as free pages (581 MB of a
+    1.33 GB file). Deleting first makes a full build write a fresh file.
+
+    :param vectors_path: Path of the ``vectors.sqlite`` file.
+    """
+    for suffix in ("", "-wal", "-shm"):
+        vectors_path.with_name(vectors_path.name + suffix).unlink(missing_ok=True)
+
+
 def run_build_corpus(genres: list[str], opts: BuildCorpusOptions) -> int:
     """Build one consolidated DocKG over the selected genres.
 
@@ -693,6 +707,10 @@ def run_build_corpus(genres: list[str], opts: BuildCorpusOptions) -> int:
         # Phase 2: embed all nodes in the combined graph.
         # ------------------------------------------------------------------
         print("[2/4] embedding nodes …")
+        # A full build starts from a fresh vector file. Never on --update, which
+        # upserts into the existing store. Done before DocKG opens the file.
+        if opts.wipe and not opts.update:
+            remove_vector_store(vectors_path)
         kg_all = DocKG(
             corpus_root=CORPUS_ROOT,
             db_path=sqlite_path,
