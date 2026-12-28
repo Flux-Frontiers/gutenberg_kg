@@ -124,6 +124,28 @@ A third run used 50 new dated questions (38 Pepys, 12 Evelyn) written as modern 
 
 A small illustrative FTS5 check used the already-known words of a target diary entry to isolate how much lexical mismatch costs. The correct day was at rank 1 for `"Parmazan cheese"`, rank 6 for `"periwigg-maker"`, rank 1 for `"cup of tee"`, rank 1 for `"keeping of my journal"`, rank 9 for `"Chatham"` in the Medway window, and rank 1 for `"King" AND "crown" AND "sceptre"` for the coronation. These terms were selected after reading the answers; they demonstrate the mechanism and should not be treated as a held-out improvement. In the existing pack some hits can still include editor material. A period spelling dictionary, historical place/person aliases and source-grounded modernization can improve query coverage without additional inference at runtime. Day lines give broader paraphrases than hand-written aliases.
 
+## Period-specific models (added 2026-12-27)
+
+Two quick checks, both on the shipped diary pack with the structured passage input and plain questions.
+
+**MacBERTh as is.** The historical-English BERT, mean-pooled with no retrieval training, puts the right day in the top ten for 13 of 47 questions (8 of 47 on raw text), against 34 for shipped BGE-small. A masked-language model is not a retriever; it would need contrastive training before it could be compared.
+
+**BGE-small fine-tuned on day lines.** Training pairs are 12,621 modern-English day lines from Pepys 1660-1666, each paired with one passage from the roughly 900-character piece it was written from; Qwen3-Embedding-0.6B picks the passage within that piece. Loss is multiple-negatives ranking (in-batch negatives, scale 20), batch 64, AdamW 2e-5, two epochs (395 steps), all weights updated.
+
+| Test | Base | Tuned, 1 epoch | Tuned, 2 epochs |
+|---|---:|---:|---:|
+| Held-out day lines, Pepys 1667-69 (n=1000), day in top 10 | 74.5% | 89.0% | 90.1% |
+| Held-out day lines, Evelyn (n=1000), day in top 10 | 91.9% | 98.2% | 98.4% |
+| Held-out day lines, Boswell (n=1000), day in top 10 | 93.1% | 95.8% | 96.1% |
+| 47 questions, top 5 / top 10 | 28 / 34 | 26 / 31 | 27 / 32 |
+| 29 held-out questions (Pepys 1667-69, Evelyn, Boswell), top 5 / top 10 | 16 / 21 | 17 / 19 | 17 / 19 |
+
+The tuned model is much better at matching a modern statement of what happened to the period passage, and the gain carries to years and diarists it never saw. It does not help the question set: on the held-out questions it gains medway and loses czar, gibbons and iona at ten. Two questions is within noise at this sample size, but there is no sign of a gain. The likely reason is the form of the query: day lines are statements ("He buried his cheese and wine in the garden"), while the questions are questions ("When did bury his Parmesan cheese, and why?"). Training on statements teaches the model to match statements.
+
+What this shows: domain fine-tuning of the current 384-dimension model works and generalizes across diarists, so a period-adapted retriever does not need a new architecture, tokenizer or pack format. What it does not show: a gain on real questions. The next test is to train on model-written questions for each piece, mixed with the lines, and to score on a blind question set. The effect on the books is unmeasured; a tuned model re-embeds every book vector too. The held-out day lines were written by the same model as the training lines, which flatters those rows.
+
+Script, log and ranks: `~/daylines_test/embed_recon_20261227/tune.py`, `tune.log`, `tune_ranks.json`.
+
 ## Storage and migration
 
 The current Swift manifest reports 393,129 book vectors and 33,616 diary vectors, totaling 426,745. These are the uncompressed stored int8 vector payloads (decimal MB, excluding sidecar header, model package, passage pack and other index overhead).
@@ -146,7 +168,7 @@ The one-line-per-piece approach adds about 14,048 search rows with the existing 
 1. Keep the current model and compare the current pack to a scratch note-cut plus one-source-linked-line-per-piece pack on the 47 stable queries and a fresh, blind set of 100–200 cases. Include exact quotations, names, spelling variants, events, implicit descriptions, dates, multi-date questions and cross-diarist questions. Use individually judged supporting passages and explicit relevant date sets. For the rest of Gutenberg, execute the RELiC evaluation plan below using both published candidate pools and the actual GutenbergKG packs.
 2. Measure candidate passage Recall@50, gold-date hit@5/10, evidence passage Recall@10 and nDCG@10, and final grounded answer/date accuracy with the app and worker. For paired comparisons use per-query bootstrap intervals or McNemar tests on binary hit outcomes. Include prompt budget, distractor count and quoted-source integrity. Use the same query phrasing and scope for model comparisons.
 3. If a new embedder is still attractive, test Arctic-m at 256 and 384 dimensions, and E5-small-v2 as the same-size option, each with its best input format and query prefix and with the same lexical/planning channels. Export a Core ML candidate and test quality parity, query latency, memory and pack size on the oldest supported iPad. Promote only with a materially better evidence result on the blind set (target at least +5 percentage points at top ten), no important regression by author or literary genre, and acceptable measured device resources. A server-only Qwen3-Embedding quality ceiling is an optional diagnostic, given its heavier encoder.
-4. If substantial historical-language misses persist, train or distill a retrieval-specific 384-dimensional encoder with modern question / authentic historical passage pairs and hard negatives from adjacent entries, similar events and other diarists. Hold out entire works and time ranges. Contrastive training, using historical pretraining as a possible starting point, is better motivated than replacing the current model with a generic masked-language encoder. A small cross-encoder reranker can improve server-side ordering when candidate recall is already adequate.
+4. If substantial historical-language misses persist, train or distill a retrieval-specific 384-dimensional encoder with modern question / authentic historical passage pairs and hard negatives from adjacent entries, similar events and other diarists. Hold out entire works and time ranges. Contrastive training, using historical pretraining as a possible starting point, is better motivated than replacing the current model with a generic masked-language encoder. The first check (see Period-specific models) confirms that fine-tuning BGE-small transfers across diarists, and that the training queries must be questions, not statements. A small cross-encoder reranker can improve server-side ordering when candidate recall is already adequate.
 
 No production indexes or application files were changed by these experiments. New model weights were downloaded to the local Hugging Face cache.
 
