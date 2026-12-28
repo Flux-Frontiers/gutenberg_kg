@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `gutenkg snapshot save` says when nothing changed and nothing was saved. It
+  would have failed with an `AttributeError` once kgmodule-utils 0.41 returns
+  no path for an unchanged snapshot.
+
 ## [1.49.0] - 2026-12-28
 
 ### Added

@@ -171,15 +171,18 @@ def snapshot_save(
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
 
-    m = snap.metrics
-    click.echo(
-        f"[✓] Snapshot saved: {snap_file.name}\n"
-        f"    key={snap.key[:12]}  "
-        f"books={m.get('total_books', 0)}  "
-        f"nodes={m.get('total_nodes', 0):,}  "
-        f"edges={m.get('total_edges', 0):,}  "
-        f"(v{snap.version}, {snap.branch})"
-    )
+    if snap_file is None:
+        click.echo("Unchanged since the last snapshot; nothing saved.")
+    else:
+        m = snap.metrics
+        click.echo(
+            f"[✓] Snapshot saved: {snap_file.name}\n"
+            f"    key={snap.key[:12]}  "
+            f"books={m.get('total_books', 0)}  "
+            f"nodes={m.get('total_nodes', 0):,}  "
+            f"edges={m.get('total_edges', 0):,}  "
+            f"(v{snap.version}, {snap.branch})"
+        )
 
     if output_json:
         click.echo(json.dumps(snap.to_dict(), indent=2))
