@@ -78,7 +78,7 @@ All genres in a strategy group are processed together in one DocKG pass.
 ```
   DocKG.build_embeddings(n_workers=4)
   ┌──────────────────────────────────────────────────────────┐
-  │  Read every node from graph.sqlite                       │
+  │  Read the chunk and section nodes from graph.sqlite      │
   │         │                                                │
   │         ▼                                                │
   │  SentenceTransformerEmbedder                             │
@@ -92,6 +92,8 @@ All genres in a strategy group are processed together in one DocKG pass.
 ```
 
 **One embedding pass** covers all strategy groups (prose + verse combined).
+Only chunks and sections get a vector: they are the kinds the worker and the
+app search. Topics, entities, keywords and documents stay in the graph.
 
 ---
 
@@ -103,7 +105,7 @@ All genres in a strategy group are processed together in one DocKG pass.
   │  embeddings.jsonl                                        │
   │         │                                                │
   │         ├──▶  vectors.sqlite (sqlite-vec `vec0` table)   │
-  │         │      384-dim fp32 · ~1.1 GB                    │
+  │         │      384-dim fp32 · ~0.75 GB                   │
   │         │      enables semantic search at query time     │
   │         │                                                │
   │         └──▶  SIMILAR_TO edges  (graph.sqlite)           │
@@ -219,7 +221,7 @@ the `file_path` prefix — no extra node fields required.
   bundles/gutenberg-all/
   ├── .dockg/
   │   ├── graph.sqlite          3.9 GB   (745,749 nodes; embed-text, topics, entities)
-  │   ├── vectors.sqlite        1.3 GB   (746 K × 384-dim fp32 vectors, sqlite-vec)
+  │   ├── vectors.sqlite        0.75 GB  (396 K × 384-dim fp32 vectors, chunks and sections; sqlite-vec)
   │   └── catalog.json          size varies  (265 books · author/title/ID)
   │
   └── diaries/

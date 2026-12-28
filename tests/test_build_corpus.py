@@ -354,3 +354,52 @@ class TestRunBuildCorpusEarlyExits:
         opts = BuildCorpusOptions(dry_run=True, quiet=True)
         rc = run_build_corpus(["philosophy", "curiosities"], opts)
         assert rc == 0
+
+
+# --- embedded kinds ----------------------------------------------------------
+
+
+def test_embedded_kinds_are_the_searched_kinds():
+    """A kind the worker or the app searches must be embedded, and no other is.
+
+    ``export_swift.SEARCHED_KINDS`` is the app's list; the worker's filter is a
+    literal in ``serve/handler.py``. If the three drift apart, a searched kind
+    has no vectors and returns nothing.
+    """
+    from pathlib import Path
+
+    import gutenberg_kg
+    from gutenberg_kg.build_corpus import EMBED_KINDS
+    from gutenberg_kg.export_swift import SEARCHED_KINDS
+
+    assert set(EMBED_KINDS) == set(SEARCHED_KINDS)
+    # Read the worker's filter from its source: importing the handler needs
+    # kg-rag, which the base install (and CI's Test job) does not have.
+    source = (Path(gutenberg_kg.__file__).parent / "serve" / "handler.py").read_text()
+    quoted = ", ".join(f"'{kind}'" for kind in EMBED_KINDS)
+    assert f'_DIARY_WHERE = "kind IN ({quoted})"' in source
+
+
+# --- a full build starts from a fresh vector file -----------------------------
+
+
+def test_remove_vector_store_deletes_the_file_and_its_wal_files(tmp_path):
+    """The store and both SQLite side files go; a neighbor file stays."""
+    from gutenberg_kg.build_corpus import remove_vector_store
+
+    vectors = tmp_path / "vectors.sqlite"
+    for name in ("vectors.sqlite", "vectors.sqlite-wal", "vectors.sqlite-shm", "graph.sqlite"):
+        (tmp_path / name).write_bytes(b"x")
+
+    remove_vector_store(vectors)
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["graph.sqlite"]
+
+
+def test_remove_vector_store_tolerates_a_missing_store(tmp_path):
+    """The first build of a bundle has no vector file yet."""
+    from gutenberg_kg.build_corpus import remove_vector_store
+
+    remove_vector_store(tmp_path / "vectors.sqlite")
+
+    assert list(tmp_path.iterdir()) == []
