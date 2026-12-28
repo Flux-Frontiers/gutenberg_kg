@@ -8,7 +8,7 @@ Keep BGE-small as the production embedder for now, and improve diary recall with
 
 **Correction, 2026-12-27.** The first version of this report scored Arctic-m on the structured DocKG input (`KIND`/`NAME`/`FILE` header), which costs that model about six questions at five and four at ten, and described its gain as modest. The rows are now labeled by input, and the raw-text rows were added from a second harness that reproduces the original rows to within one question (`~/daylines_test/embed_recon_20261227/recon.py` and `recon2.py`; ranks in `final_ranks.json`, log in `recon.log`).
 
-Do not promote any candidate solely on these results. The recommended next gate is a blind question set with independent relevance judgments, scored beside the existing 47-question regression set, comparing the current pack with (a) Arctic-m at 256 and 384 dimensions, if model conversion and on-device latency are acceptable, and (b) rescue-only lexical matching on the current encoder. A rule-based spelling list was built and tested; it adds nothing on these questions (see Period spelling list and lexical rescue).
+Do not promote any candidate solely on these results. The recommended next gate is a blind question set with independent relevance judgments, scored beside the existing 47-question regression set, comparing the current pack with (a) Arctic-m at 256 and 384 dimensions, if model conversion and on-device latency are acceptable, and (b) rescue-only lexical matching on the current encoder. A rule-based spelling list and WordNet synonyms were built and tested; neither adds anything on these questions (see Period spelling list and lexical rescue).
 
 ## Evidence from earlier work
 
@@ -138,9 +138,23 @@ The test adds each question word's period forms to the lexical query, on shipped
 | Rescue, at most 100 passages, 3 slots | either | 29 | 35 | coronation, lowestoft | fire-evelyn |
 | Rescue, at most 300 passages, 3 slots | either | 29 | 36 | dover, lowestoft | none |
 
-Rescue means: only question words that are rare in that diarist's text are searched, and their best two or three passages take fixed places inside the top five; everything else stays in dense order. Three findings. Plain rank fusion hurts, as the December 21 test found. Rescue is safe and gains up to two questions at ten with no loss in its best cell; the six cells were chosen after seeing these questions, so that needs the blind set. The spelling list changes nothing in any cell: the misses are not spelling. They are vocabulary and paraphrase (the question says wig and the diary says periwigg; the question says stopped writing and the diary says keeping of my journal), which a spelling list cannot bridge. A synonym list is the next deterministic step: a published thesaurus such as WordNet links wig to periwig and peruke, and the spelling list then supplies the period forms. Event names (Medway to Chatham) need a small curated alias table.
+Rescue means: only question words that are rare in that diarist's text are searched, and their best two or three passages take fixed places inside the top five; everything else stays in dense order. Three findings. Plain rank fusion hurts, as the December 21 test found. Rescue is safe and gains up to two questions at ten with no loss in its best cell; the six cells were chosen after seeing these questions, so that needs the blind set. The spelling list changes nothing in any cell: the misses are not spelling. They are vocabulary and paraphrase (the question says wig and the diary says periwigg; the question says stopped writing and the diary says keeping of my journal), which a spelling list cannot bridge. Event names (Medway to Chatham) would need a small curated alias table.
 
-Script, list and ranks: `~/daylines_test/embed_recon_20261227/spell.py`, `period_spelling.json`, `spell_ranks.json`, `spell.log`.
+**WordNet synonyms.** The same test with WordNet 3.0 synonyms (noun and verb senses of each question word, then the spelling list applied to the synonyms) does not help either.
+
+| Lexical use | Senses used | Top 5 | Top 10 | Gained at ten | Lost at ten |
+|---|---|---:|---:|---|---|
+| Rescue, at most 300 passages, 3 slots | none (baseline above) | 29 | 36 | dover, lowestoft | none |
+| Rescue, at most 300 passages, 3 slots | first | 26 | 34 | dover | fire-evelyn |
+| Rescue, at most 300 passages, 3 slots | first two | 25 | 33 | none | fire-evelyn |
+| Rescue, at most 300 passages, 3 slots | all | 25 | 34 | none | none |
+| Rescue, at most 100 passages, 3 slots | first | 27 | 34 | coronation | fire-evelyn |
+| Plain RRF, every word | first | 26 | 31 | 3 | 6 |
+| Plain RRF, every word | all | 27 | 32 | 3 | 5 |
+
+Synonyms add noise faster than signal: coach brings in handler, manager and train; coronation brings in enthronement and investiture, which the diarists do not use. WordNet also lacks the link that mattered: it lists periwig and peruke as kinds of wig, not as synonyms, so wig expands only to `wigg`. Following kind-of links was not tested and would widen the query further. On this evidence, general-purpose word expansion is not the route; the deterministic gains found so far are the encoder (Arctic-m) and rescue on rare words as written.
+
+Scripts, list and ranks: `~/daylines_test/embed_recon_20261227/spell.py`, `wordnet_test.py`, `period_spelling.json`, `spell_ranks.json`, `wordnet_ranks.json`, `spell.log`.
 
 ## Period-specific models (added 2026-12-27)
 
