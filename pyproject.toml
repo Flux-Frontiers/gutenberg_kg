@@ -220,6 +220,9 @@ ruff = ">=0.15,<0.16"
 scipy = ">=1.13.0"
 ty = ">=0.0.41"
 vtracer = ">=0.6.0"
+datasets = "^5.2.0"
+einops = "^0.8.2"
+nltk = "^3.10.4"
 
 [project.urls]
 Homepage   = "https://github.com/Flux-Frontiers/gutenberg_kg"
