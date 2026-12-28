@@ -299,7 +299,7 @@ spacy-model:
 # Re-chunking all diaries is the safe default; it is the shorter half of the
 # ~24 min build-corpus run.
 chunk-diaries: spacy-model
-	$(GUTENKG) chunk-diaries --force
+	$(GUTENKG) chunk-diaries --force $(if $(SEARCH_NOTES),--search-notes)
 
 # Audit every diary parse, rewrite the committed entry lists
 # (corpus/diaries/.../entries.audit.tsv), then check that chunked diaries keep
