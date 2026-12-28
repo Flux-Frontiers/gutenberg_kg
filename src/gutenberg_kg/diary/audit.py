@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from gutenberg_kg.diary.notes import NOTES_FILE_NAME, notes_searched, with_notes
 from gutenberg_kg.diary.parser import ParsedEntry, get_parser
 
 DIARIES_ROOT = Path("corpus/diaries")
@@ -339,6 +340,15 @@ def chunk_coverage(entries: list[ParsedEntry], chunks_dir: Path) -> list[tuple[d
     return problems
 
 
+def searched_entries(spec: DiarySpec, entries: list[ParsedEntry]) -> list[ParsedEntry]:
+    """The entries as the diary was last split: its notes in the text, or not.
+
+    :param spec: The diary.
+    :param entries: Its parsed entries.
+    """
+    return with_notes(entries) if notes_searched(spec.directory / NOTES_FILE_NAME) else entries
+
+
 def main(argv: list[str] | None = None) -> int:
     """Audit every diary; with ``--write``, rewrite their committed entry lists.
 
@@ -365,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
     for r in results:
         if not r.spec.chunks_dir.is_dir():
             continue
-        problems = chunk_coverage(r.entries, r.spec.chunks_dir)
+        problems = chunk_coverage(searched_entries(r.spec, r.entries), r.spec.chunks_dir)
         print(f"{r.spec.folder}: chunks keep the text of {len(r.entries) - len(problems)} entries")
         if problems:
             failed_coverage = True

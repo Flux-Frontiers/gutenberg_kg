@@ -28,7 +28,7 @@ from pathlib import Path
 
 from doc_kg.chunker import _HEADING, VerseChunker
 
-from gutenberg_kg.diary.audit import DIARIES, audit_diary
+from gutenberg_kg.diary.audit import DIARIES, audit_diary, searched_entries
 
 #: The largest gap, in non-space characters, that is not reported.
 MAX_GAP_CHARS = 10
@@ -129,7 +129,7 @@ def check_diaries(pack: Path, report: CoverageReport) -> None:
         # A filtered export may leave a diary out on purpose.
         if spec.folder not in exported or not spec.directory.is_dir():
             continue
-        for entry in audit_diary(spec).entries:
+        for entry in searched_entries(spec, audit_diary(spec).entries):
             day = entry.timestamp.date().isoformat()
             text = _squeeze(entry.content.replace("|", "\u2014"))
             covered = bytearray(len(text))

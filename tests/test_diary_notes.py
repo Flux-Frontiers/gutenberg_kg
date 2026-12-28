@@ -6,10 +6,21 @@ import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from gutenberg_kg.diary.notes import day_notes, place_notes, read_notes, write_notes
+from gutenberg_kg.diary.audit import searched_entries
+from gutenberg_kg.diary.chunk import PSV_FILE_NAME, ChunkDiariesOptions, chunk_diary
+from gutenberg_kg.diary.notes import (
+    NOTES_FILE_NAME,
+    day_notes,
+    notes_searched,
+    place_notes,
+    read_notes,
+    with_notes,
+    write_notes,
+)
 from gutenberg_kg.diary.parser import Note, ParsedEntry, PepysParser, cut_notes
 from gutenberg_kg.export_swift import _PASSAGE_SCHEMA, _fresh_db, insert_notes, mark_editor_notes
 from gutenberg_kg.serve.diary_browse import diary_chapter
@@ -207,3 +218,34 @@ def test_the_worker_reads_a_note_after_its_passage(tmp_path: Path):
         BARON,
         *TestPlaceNotes.PASSAGES[1:],
     ]
+
+
+class TestSearchNotes:
+    """``--search-notes`` leaves the notes in the text; the default takes them out."""
+
+    def test_with_notes_puts_them_back_in_the_text(self):
+        text = f"Up, --{BARON} and to the office."
+        (entry,) = with_notes([_entry(23, text)])
+        assert (entry.content, entry.notes) == (text, ())
+
+    @pytest.mark.parametrize("searched", [False, True])
+    def test_the_split_text_and_the_marker(self, tmp_path: Path, searched: bool):
+        (tmp_path / ".diary_format").write_text("pepys\n", encoding="utf-8")
+        (tmp_path / "pepys.md").write_text(
+            f"APRIL 1661\n\n23rd. About 4 I rose {BARON} and got to the Abbey.\n", encoding="utf-8"
+        )
+        chunk_diary(tmp_path, ChunkDiariesOptions(force=True, search_notes=searched))
+        assert (BARON in (tmp_path / PSV_FILE_NAME).read_text(encoding="utf-8")) is searched
+        notes = tmp_path / NOTES_FILE_NAME
+        assert notes_searched(notes) is searched
+        assert bool(json.loads(notes.read_text(encoding="utf-8"))["days"]) is not searched
+
+    def test_an_index_without_the_file_is_not_marked_searched(self, tmp_path: Path):
+        assert notes_searched(tmp_path / "notes.json") is False
+
+    def test_the_audit_compares_with_the_text_that_was_split(self, tmp_path: Path):
+        spec = SimpleNamespace(directory=tmp_path)
+        entries = [_entry(23, f"About 4 I rose {BARON} and got to the Abbey.")]
+        assert searched_entries(spec, entries) == entries
+        write_notes([], tmp_path / NOTES_FILE_NAME, searched=True)
+        assert BARON in searched_entries(spec, entries)[0].content

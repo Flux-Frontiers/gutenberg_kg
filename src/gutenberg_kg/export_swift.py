@@ -86,7 +86,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gutenberg_kg.author_voices import VOICES_PATH, read_voices, voice_for
-from gutenberg_kg.diary.notes import place_notes, read_notes
+from gutenberg_kg.diary.notes import STORE_NOTES_NAME, notes_searched, place_notes, read_notes
 from gutenberg_kg.pack_coverage import MAX_GAP_CHARS, check_packs
 from gutenberg_kg.serve.fusion import RESCUE_TOLERANCE, merge_by_rank
 
@@ -1362,7 +1362,9 @@ def build_passage_pack(
             if guessed:
                 say(f"  [!] {source.kg_name}: {guessed:,} notes placed by guess")
             # Notes are cut before the diary is split; this finds what was missed.
-            notes = mark_editor_notes(con, source.kg_name)
+            # A diary split with ``--search-notes`` keeps them searchable on purpose.
+            searched = notes_searched(source.graph.parent / STORE_NOTES_NAME)
+            notes = 0 if searched else mark_editor_notes(con, source.kg_name)
             if notes:
                 stats.editor_notes += notes
                 say(f"  [!] {source.kg_name}: {notes:,} passages still read as notes")

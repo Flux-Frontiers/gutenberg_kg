@@ -17,6 +17,7 @@ import json
 import re
 from bisect import bisect_right
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from gutenberg_kg.diary.parser import ParsedEntry
@@ -63,16 +64,18 @@ def day_notes(entries: Iterable[ParsedEntry]) -> dict[str, list[dict[str, str]]]
     return days
 
 
-def write_notes(entries: Iterable[ParsedEntry], path: Path) -> int:
+def write_notes(entries: Iterable[ParsedEntry], path: Path, *, searched: bool = False) -> int:
     """Write a diary's notes file.
 
     :param entries: Parsed entries in file order.
     :param path: Destination, :data:`NOTES_FILE_NAME` in the diary's folder.
+    :param searched: The notes were left in the entries' text, to be searched.
     :return: How many notes were written.
     """
     days = day_notes(entries)
     path.write_text(
-        json.dumps({"version": 1, "days": days}, ensure_ascii=False, indent=0) + "\n",
+        json.dumps({"version": 1, "searched": searched, "days": days}, ensure_ascii=False, indent=0)
+        + "\n",
         encoding="utf-8",
     )
     return sum(len(notes) for notes in days.values())
@@ -87,6 +90,25 @@ def read_notes(store_dir: Path) -> dict[str, list[dict[str, str]]]:
     if not path.is_file():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))["days"]
+
+
+def with_notes(entries: Iterable[ParsedEntry]) -> list[ParsedEntry]:
+    """The entries with their notes back in the text, where search finds them.
+
+    :param entries: Parsed entries in file order.
+    """
+    return [replace(entry, content=entry.original, notes=()) for entry in entries]
+
+
+def notes_searched(path: Path) -> bool:
+    """Whether the diary was split with its notes left in the searched text.
+
+    :param path: A notes file: :data:`NOTES_FILE_NAME` in the diary's folder,
+        or :data:`STORE_NOTES_NAME` in its ``.diarykg``.
+    """
+    return path.is_file() and bool(
+        json.loads(path.read_text(encoding="utf-8")).get("searched", False)
+    )
 
 
 def place_notes(passages: Sequence[str], notes: Sequence[dict[str, str]]) -> tuple[list[int], int]:

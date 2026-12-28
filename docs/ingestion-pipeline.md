@@ -252,9 +252,16 @@ make run             # docker compose up — worker on http://localhost:8000
 each book's committed `.md`. The `.md → PSV` step is gutenberg_kg's own
 `GutenbergDiaryParser` (`src/gutenberg_kg/diary/parser.py`), with the per-book date format
 selected by a committed `.diary_format` file (`pepys` | `evelyn` | `boswell`).
-Footnotes stay in the entry they annotate, and text before the first dated
-entry that is the diarist's own (Evelyn's memoir, Boswell's opening) is filed
-under a date the text gives.
+
+Editor's notes and footnotes are not searched. They are cut from the entry
+before it is split and embedded, kept in `.diary_notes.json`, and shown again
+as a paragraph of their own by the app and the worker's reader. To search them
+too, build with `make build-diaries SEARCH_NOTES=1`, which passes
+`--search-notes` to `gutenkg chunk-diaries` and leaves them in the entry. It is
+a build option: it takes effect in the next rebuild, bundle and export.
+
+Text before the first dated entry that is the diarist's own (Evelyn's memoir,
+Boswell's opening) is filed under a date the text gives.
 
 `make audit-diaries` writes each diary's parsed entries (date, source line,
 content hash) to the committed `entries.audit.tsv` beside it and checks the

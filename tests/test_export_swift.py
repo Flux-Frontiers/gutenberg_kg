@@ -929,6 +929,19 @@ class TestEditorNotes:
         pack = next(p for p in report.packs if p.name == "diaries.pack")
         assert pack.editor_notes == 1
 
+    def test_notes_built_to_be_searched_are_not_marked(self, annotated, tmp_path):
+        store = annotated / "diaries" / EVELYN_DIR / ".diarykg"
+        (store / "notes.json").write_text(
+            '{"version": 1, "searched": true, "days": {}}', encoding="utf-8"
+        )
+        out = tmp_path / "swift"
+        export_swift(
+            ExportOptions(bundle=annotated, out=out, with_vectors=False, golden=False, force=True)
+        )
+        assert _rows(out / "diaries.pack", "SELECT id FROM passages WHERE editor_note") == []
+        found = "SELECT rowid FROM passages_fts WHERE passages_fts MATCH ?"
+        assert len(_rows(out / "diaries.pack", found, ("canopy",))) == 1
+
     def test_a_note_is_not_in_the_word_index(self, annotated, tmp_path):
         out = tmp_path / "swift"
         export_swift(
