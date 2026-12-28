@@ -15,11 +15,11 @@ gutenkg export-swift              # bundles/gutenberg-all → bundles/gutenberg-
 
 | File | Holds | Rough size |
 |---|---|---:|
-| `core.pack` | genres, books, authors and their voices (`gender`, `accent` from `corpus/authors/voices.json`), the Browse entry points | ~5 MB |
-| `gutenberg.pack` | 364 K chunk/section passages and their FTS5 index | ~600 MB |
-| `gutenberg.vectors` | their embeddings, row-major, memory-mappable | ~140 MB |
-| `diaries.pack` | the four diaries, same schema plus `timestamp` | ~100 MB |
-| `diaries.vectors` | their embeddings | ~20 MB |
+| `core.pack` | genres, books, authors and their voices (`gender`, `accent` from `corpus/authors/voices.json`), the Browse entry points | ~0.1 MB |
+| `gutenberg.pack` | 428 K chunk/section passages and their FTS5 index | ~550 MB |
+| `gutenberg.vectors` | their embeddings, row-major, memory-mappable | ~150 MB |
+| `diaries.pack` | the four diaries, same schema plus `timestamp` | ~28 MB |
+| `diaries.vectors` | their embeddings | ~13 MB |
 | `manifest.json` | versions, checksums, and the embedder the packs require | — |
 | `golden.json` | reference top-k per query — the Swift parity gate | — |
 
