@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   rebuilt and a new export. Of 47 test questions the right day is in the first
   ten for 29, against 32 with the notes searched as they are in 1.49.0
   (measured 2026-12-24).
+- KG pins: kgmodule-utils 0.41.0, in the lock and the worker Dockerfile.
 
 ### Added
 
@@ -41,6 +42,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Text after a date that cannot be is kept.** "31st, Sir Richard Stayner..."
   inside the entry for 20 February 1662 opened a day that does not exist, and
   the text was dropped.
+- `gutenkg snapshot save` says when nothing changed and nothing was saved. It
+  would have failed with an `AttributeError` once kgmodule-utils 0.41 returns
+  no path for an unchanged snapshot.
 
 ## [1.49.0] - 2026-12-28
 

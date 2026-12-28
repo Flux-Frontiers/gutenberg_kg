@@ -115,6 +115,26 @@ def test_snapshot_save_help():
         assert flag in result.output
 
 
+def test_snapshot_save_unchanged_says_nothing_saved(tmp_path: Path, monkeypatch):
+    """From kgmodule-utils 0.41 an unchanged save returns None, not a path."""
+
+    class UnchangedManager:
+        def capture(self, **_kwargs):
+            return object()
+
+        def save_snapshot(self, _snapshot, *, force=False):
+            return None
+
+    monkeypatch.setattr(
+        "gutenberg_kg.cli.cmd_snapshot._make_manager", lambda *_args: UnchangedManager()
+    )
+    registry = tmp_path / "registry.sqlite"
+    registry.touch()
+    result = CliRunner().invoke(cli, ["snapshot", "save", "--registry", str(registry)])
+    assert result.exit_code == 0, result.output
+    assert "nothing saved" in result.output
+
+
 def test_snapshot_list_help():
     result = CliRunner().invoke(cli, ["snapshot", "list", "--help"])
     assert result.exit_code == 0
