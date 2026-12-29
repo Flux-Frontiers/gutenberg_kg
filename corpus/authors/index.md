@@ -11,6 +11,7 @@
 | [Algernon Blackwood](algernon_blackwood/author.md) | 1869 | 1951 | 1 |
 | [Andrew Lang](andrew_lang/author.md) | 1844 | 1912 | 1 |
 | [Ann Ward Radcliffe](ann_ward_radcliffe/author.md) | 1764 | 1823 | 1 |
+| [Anonymous](anonymous/author.md) | — | — | 1 |
 | [Anton Pavlovich Chekhov](anton_pavlovich_chekhov/author.md) | 1860 | 1904 | 2 |
 | [Aristophanes](aristophanes/author.md) | -450 | -388 | 5 |
 | [Aristotle](aristotle/author.md) | -384 | -322 | 3 |
@@ -142,7 +143,7 @@
 | [Titus Lucretius Carus](titus_lucretius_carus/author.md) | -95 | -55 | 1 |
 | [Ulysses S. Grant](ulysses_s_grant/author.md) | 1822 | 1885 | 1 |
 | [Upton Sinclair](upton_sinclair/author.md) | 1878 | 1968 | 1 |
-| [Various](various/author.md) | — | — | 5 |
+| [Various](various/author.md) | — | — | 4 |
 | [Vatsyayana](vatsyayana/author.md) | — | — | 1 |
 | [Victor Hugo](victor_hugo/author.md) | 1802 | 1885 | 2 |
 | [Virgil](virgil/author.md) | -70 | -19 | 1 |

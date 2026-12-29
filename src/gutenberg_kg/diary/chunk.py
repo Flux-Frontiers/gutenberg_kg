@@ -9,6 +9,8 @@ Pipeline
 --------
 ① ``.md`` → ``.diary_source.psv`` — the Gutenberg-specific date parsing in
   :mod:`gutenberg_kg.diary.parser` (format selected per book via ``.diary_format``).
+  The editor's notes go to ``.diary_notes.json``, to be read and not searched;
+  ``search_notes`` leaves them in the text, where search finds them.
 ② ``.diary_source.psv`` → ``.diary/`` — native ``diary_transformer`` chunking.
 
 Stage ③ (``.diary/`` → ``.diarykg/``) is handled separately by
@@ -27,6 +29,7 @@ from pathlib import Path
 
 from gutenberg_kg.build_diaries import fmt_duration, list_diary_dirs
 from gutenberg_kg.diary.audit import chunk_coverage
+from gutenberg_kg.diary.notes import NOTES_FILE_NAME, with_notes, write_notes
 from gutenberg_kg.diary.parser import get_parser, write_psv
 
 DIARY_DIR_NAME = ".diary"
@@ -59,6 +62,8 @@ class ChunkDiariesOptions:
 
     force: bool = False
     dry_run: bool = False
+    #: Leave the editor's notes in the text that is split, embedded and searched.
+    search_notes: bool = False
 
 
 def _read_format(diary_dir: Path) -> str:
@@ -123,7 +128,11 @@ def chunk_diary(diary_dir: Path, opts: ChunkDiariesOptions) -> ChunkResult:
     psv_path = diary_dir / PSV_FILE_NAME
     try:
         parsed = list(get_parser(fmt).parse(md_file))
+        if opts.search_notes:
+            parsed = with_notes(parsed)
         n_entries = write_psv(parsed, psv_path)
+        # The PSV holds what is searched; notes that are only read go beside it.
+        write_notes(parsed, diary_dir / NOTES_FILE_NAME, searched=opts.search_notes)
     except Exception as exc:  # noqa: BLE001
         return ChunkResult(
             name=name,
@@ -253,6 +262,7 @@ def run_chunk_diaries(diary_names: list[str], opts: ChunkDiariesOptions) -> int:
     print("=== gutenkg chunk-diaries ===")
     print(f"  diaries       : {len(diary_dirs)}")
     print(f"  strategy      : {CHUNKING_STRATEGY} (sentences_per_chunk={SENTENCES_PER_CHUNK})")
+    print(f"  editor's notes: {'searched' if opts.search_notes else 'read, not searched'}")
     print(f"  force rebuild : {opts.force}")
     if opts.dry_run:
         print("  mode          : DRY RUN")

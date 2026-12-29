@@ -24,7 +24,7 @@
         │       philosophy, science-fiction, drama …
         │
         ├─── sacred-texts (7 books) ────────────────────────────▶  Verse Chunker
-        │       Bible KJV · Quran · Torah · Bhagavad Gita           (chapter:verse aware)
+        │       Bible KJV · Bhagavad Gita · Dhammapada              (chapter:verse aware)
         │       Upanishads · Analects · Tao Te Ching
         │
         └─── diaries (4 collections) ───────────────────────────▶  DiaryKG Pipeline
@@ -69,7 +69,7 @@ All genres in a strategy group are processed together in one DocKG pass.
 ```
 
 **Output:** `bundles/gutenberg-all/.dockg/graph.sqlite`
-745,749 nodes · all genres in one table
+743,649 nodes · all genres in one table
 
 ---
 
@@ -220,8 +220,8 @@ the `file_path` prefix — no extra node fields required.
 ```
   bundles/gutenberg-all/
   ├── .dockg/
-  │   ├── graph.sqlite          3.9 GB   (745,749 nodes; embed-text, topics, entities)
-  │   ├── vectors.sqlite        0.75 GB  (396 K × 384-dim fp32 vectors, chunks and sections; sqlite-vec)
+  │   ├── graph.sqlite          3.9 GB   (743,649 nodes; embed-text, topics, entities)
+  │   ├── vectors.sqlite        0.75 GB  (395 K × 384-dim fp32 vectors, chunks and sections; sqlite-vec)
   │   └── catalog.json          size varies  (265 books · author/title/ID)
   │
   └── diaries/
@@ -230,7 +230,7 @@ the `file_path` prefix — no extra node fields required.
       ├── The Diary of John Evelyn — Volume 2/.diarykg/
       └── The Journal of a Tour to the Hebrides with Samuel Johnson/.diarykg/
 
-  Total: ~4.3 GB  ·  Build time: 34m  ·  streaming embed (single-process)
+  Total: ~4.9 GB  ·  Build time: 34m  ·  streaming embed (single-process)
 ```
 
 ---
@@ -252,9 +252,16 @@ make run             # docker compose up — worker on http://localhost:8000
 each book's committed `.md`. The `.md → PSV` step is gutenberg_kg's own
 `GutenbergDiaryParser` (`src/gutenberg_kg/diary/parser.py`), with the per-book date format
 selected by a committed `.diary_format` file (`pepys` | `evelyn` | `boswell`).
-Footnotes stay in the entry they annotate, and text before the first dated
-entry that is the diarist's own (Evelyn's memoir, Boswell's opening) is filed
-under a date the text gives.
+
+Editor's notes and footnotes are not searched. They are cut from the entry
+before it is split and embedded, kept in `.diary_notes.json`, and shown again
+as a paragraph of their own by the app and the worker's reader. To search them
+too, build with `make build-diaries SEARCH_NOTES=1`, which passes
+`--search-notes` to `gutenkg chunk-diaries` and leaves them in the entry. It is
+a build option: it takes effect in the next rebuild, bundle and export.
+
+Text before the first dated entry that is the diarist's own (Evelyn's memoir,
+Boswell's opening) is filed under a date the text gives.
 
 `make audit-diaries` writes each diary's parsed entries (date, source line,
 content hash) to the committed `entries.audit.tsv` beside it and checks the

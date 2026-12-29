@@ -86,11 +86,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gutenberg_kg.author_voices import VOICES_PATH, read_voices, voice_for
+from gutenberg_kg.diary.notes import STORE_NOTES_NAME, notes_searched, place_notes, read_notes
+from gutenberg_kg.labeled_queries import LABELED_QUERIES, LabeledQuery
 from gutenberg_kg.pack_coverage import MAX_GAP_CHARS, check_packs
 from gutenberg_kg.serve.fusion import RESCUE_TOLERANCE, merge_by_rank
 
 __all__ = [
     "GOLDEN_QUERIES",
+    "LABELED_QUERIES",
     "BundlePaths",
     "DiarySource",
     "ExportError",
@@ -140,7 +143,7 @@ RRF_K = 60
 GOLDEN_QUERIES: tuple[str, ...] = (
     "pillar of salt",
     "circles of Hell",
-    "What does the Quran say about Moses?",
+    "What does Confucius say about filial piety?",
     "the whiteness of the whale",
     "descriptions of the Great Fire of London",
     "the categorical imperative and moral duty",
@@ -1153,7 +1156,7 @@ def mark_editor_notes(con: sqlite3.Connection, kg_name: str) -> int:
     # Parts are named chunk_9, chunk_10: shorter names first, or 10 precedes 2.
     rows = con.execute(
         "SELECT rowid, timestamp, content FROM passages "
-        " WHERE kg_name = ? AND kind = 'chunk' AND timestamp IS NOT NULL "
+        " WHERE kg_name = ? AND kind = 'chunk' AND timestamp IS NOT NULL AND editor_note = 0 "
         " ORDER BY timestamp, length(file_path), file_path, char_start, rowid",
         (kg_name,),
     ).fetchall()
@@ -1168,6 +1171,56 @@ def mark_editor_notes(con: sqlite3.Connection, kg_name: str) -> int:
     con.executemany("UPDATE passages SET editor_note = 1 WHERE rowid = ?", marked)
     con.commit()
     return len(marked)
+
+
+def insert_notes(
+    con: sqlite3.Connection, kg_name: str, notes: dict[str, list[dict[str, str]]]
+) -> tuple[int, int]:
+    """Give each note cut from a diary a passage of its own, read but not searched.
+
+    A note takes its passage's ``file_path`` and the next ``char_start``, so a
+    reader that orders a day by those columns shows it right after.
+
+    :param con: The open passage pack.
+    :param kg_name: The diary the notes belong to.
+    :param notes: The diary's notes by day, from
+        :func:`gutenberg_kg.diary.notes.read_notes`.
+    :returns: How many notes were inserted, and how many of those were placed
+        by guess because their context was not found in the day's passages.
+    """
+    columns = (
+        "kg_name, kg_kind, kind, name, title, node_title, author, genre, book, "
+        "file_path, chapter, timestamp"
+    )
+    inserted = guessed = 0
+    for day, day_notes in notes.items():
+        rows = con.execute(
+            "SELECT rowid, id, char_start, content FROM passages "
+            " WHERE kg_name = ? AND kind = 'chunk' AND timestamp = ? "
+            " ORDER BY length(file_path), file_path, char_start, rowid",
+            (kg_name, day),
+        ).fetchall()
+        if not rows:
+            continue
+        places, unplaced = place_notes([row[3] for row in rows], day_notes)
+        guessed += unplaced
+        after: dict[int, int] = {}
+        for number, (place, note) in enumerate(zip(places, day_notes, strict=True)):
+            rowid, passage_id, char_start, _ = rows[place]
+            after[place] = after.get(place, 0) + 1
+            con.execute(
+                f"INSERT INTO passages (id, {columns}, char_start, editor_note, content) "  # noqa: S608
+                f"SELECT ?, {columns}, ?, 1, ? FROM passages WHERE rowid = ?",
+                (
+                    f"{passage_id}:note{number}",
+                    (char_start or 0) + after[place],
+                    note["text"],
+                    rowid,
+                ),
+            )
+            inserted += 1
+    con.commit()
+    return inserted, guessed
 
 
 def fill_chunk_gaps(con: sqlite3.Connection, kg_name: str, corpus_root: Path) -> int:
@@ -1303,10 +1356,20 @@ def build_passage_pack(
             con.commit()
             stats.passages += written
             say(f"  {source.kg_name}: {written:,} passages")
-            notes = mark_editor_notes(con, source.kg_name)
+            cut, guessed = insert_notes(con, source.kg_name, read_notes(source.graph.parent))
+            if cut:
+                stats.passages += cut
+                stats.editor_notes += cut
+                say(f"  {source.kg_name}: {cut:,} editor's notes, read but not searched")
+            if guessed:
+                say(f"  [!] {source.kg_name}: {guessed:,} notes placed by guess")
+            # Notes are cut before the diary is split; this finds what was missed.
+            # A diary split with ``--search-notes`` keeps them searchable on purpose.
+            searched = notes_searched(source.graph.parent / STORE_NOTES_NAME)
+            notes = 0 if searched else mark_editor_notes(con, source.kg_name)
             if notes:
                 stats.editor_notes += notes
-                say(f"  {source.kg_name}: {notes:,} editor's notes, read but not searched")
+                say(f"  [!] {source.kg_name}: {notes:,} passages still read as notes")
             if corpus_root is not None:
                 gaps = fill_chunk_gaps(con, source.kg_name, corpus_root)
                 say(f"  {source.kg_name}: {gaps:,} chunk gaps from the source")
@@ -1546,17 +1609,21 @@ def fts_match_expression(query: str) -> str:
     return " OR ".join(f'"{term}"' for term in fts_terms(query))
 
 
-def _scope_clause(*, genre: str | None, prefix: str = "") -> str:
-    """The worker's search scope as SQL: searchable kinds, optionally one genre.
+def _scope_clause(*, genre: str | None, author: str | None = None, prefix: str = "") -> str:
+    """The worker's search scope as SQL: searchable kinds, optionally one genre or author.
 
     :param genre: Genre slug to restrict to, or None.
+    :param author: Author to restrict to, or None.
     :param prefix: Table alias prefix (``"p."``) when the clause sits in a join.
-    :returns: A WHERE fragment; a bound ``?`` follows for the genre when given.
+    :returns: A WHERE fragment; a bound ``?`` follows for the genre and then
+        for the author, each when given.
     """
     kinds = ", ".join(f"'{kind}'" for kind in SEARCHED_KINDS)
     clause = f"{prefix}kind IN ({kinds})"
     if genre:
         clause += f" AND {prefix}genre = ?"
+    if author:
+        clause += f" AND {prefix}author = ?"
     return clause
 
 
@@ -1567,6 +1634,7 @@ def search_pack_with_provenance(
     *,
     k: int = 10,
     genre: str | None = None,
+    author: str | None = None,
     min_score: float = 0.0,
     lexical: bool = True,
 ) -> tuple[list[dict], set[str]]:
@@ -1586,6 +1654,8 @@ def search_pack_with_provenance(
     :param query_text: The raw query, for the lexical channel.
     :param k: Hits to return.
     :param genre: Restrict to one genre, as the worker's ``genre_filter`` does.
+    :param author: Restrict to one author, as the app does for a question
+        that names one diarist.
     :param min_score: Drop hits below this cosine score.
     :param lexical: Include the BM25 channel. False gives the dense channel
         alone, which is what :func:`verify_pack` compares against dense
@@ -1600,8 +1670,8 @@ def search_pack_with_provenance(
     con = sqlite3.connect(f"file:{pack}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     try:
-        scope = _scope_clause(genre=genre)
-        params: list[object] = [genre] if genre else []
+        scope = _scope_clause(genre=genre, author=author)
+        params: list[object] = [value for value in (genre, author) if value]
 
         dense_ids: list[str] = []
         distance_by_id: dict[str, float] = {}
@@ -1640,7 +1710,7 @@ def search_pack_with_provenance(
             lex_sql = (
                 "SELECT p.id AS id FROM passages_fts f "
                 "JOIN passages p ON p.rowid = f.rowid "
-                f"WHERE passages_fts MATCH ? AND {_scope_clause(genre=genre, prefix='p.')} "
+                f"WHERE passages_fts MATCH ? AND {_scope_clause(genre=genre, author=author, prefix='p.')} "
                 "ORDER BY bm25(passages_fts) LIMIT ?"
             )
 
@@ -1719,6 +1789,7 @@ def search_pack(
     *,
     k: int = 10,
     genre: str | None = None,
+    author: str | None = None,
     min_score: float = 0.0,
     lexical: bool = True,
 ) -> list[dict]:
@@ -1728,7 +1799,14 @@ def search_pack(
     parameters.
     """
     return search_pack_with_provenance(
-        pack, query_vector, query_text, k=k, genre=genre, min_score=min_score, lexical=lexical
+        pack,
+        query_vector,
+        query_text,
+        k=k,
+        genre=genre,
+        author=author,
+        min_score=min_score,
+        lexical=lexical,
     )[0]
 
 
@@ -1951,6 +2029,119 @@ def verify_pack(
     }
 
 
+def _is_right(question: LabeledQuery, hit: dict) -> bool:
+    """Whether a hit is in the place a labeled question names.
+
+    :param question: The labeled question.
+    :param hit: One hit from :func:`search_pack`.
+    :returns: True when the hit's day or file path matches the label.
+    """
+    if question.days:
+        day = (hit.get("timestamp") or "")[:10]
+        return question.days[0] <= day <= question.days[1]
+    return (hit.get("source_path") or "").startswith(question.paths)
+
+
+def _has_answer(pack: Path, question: LabeledQuery) -> bool:
+    """Whether a pack holds any searchable passage in the labeled place.
+
+    :param pack: A passage pack.
+    :param question: The labeled question.
+    :returns: False when the pack was built without that diary or book.
+    """
+    clause = _scope_clause(genre=None, author=question.author) + " AND editor_note = 0"
+    params: list[object] = [question.author] if question.author else []
+    if question.days:
+        clause += " AND substr(timestamp, 1, 10) BETWEEN ? AND ?"
+        params += question.days
+    else:
+        clause += " AND (" + " OR ".join("substr(file_path, 1, ?) = ?" for _ in question.paths)
+        clause += ")"
+        params += [value for path in question.paths for value in (len(path), path)]
+    con = sqlite3.connect(f"file:{pack}?mode=ro", uri=True)
+    try:
+        return (
+            con.execute(f"SELECT 1 FROM passages WHERE {clause} LIMIT 1", params).fetchone()
+            is not None
+        )
+    finally:
+        con.close()
+
+
+def score_labeled(
+    packs: dict[str, Path],
+    *,
+    k: int,
+    questions: Sequence[LabeledQuery] = LABELED_QUERIES,
+    progress=None,
+) -> dict:
+    """Count how many labeled questions put a right passage in the top ``k``.
+
+    Each question is searched the way the app searches it, dense and BM25
+    fused, and again on the dense channel alone. Its rank is the place of the
+    first hit in the labeled day span or book; a question with no such hit in
+    the top ``k`` is a miss. A question whose pack is absent, or whose pack
+    holds nothing in the labeled place, is skipped: a selective export leaves
+    books and diaries out.
+
+    This reports and never fails an export. No threshold is set.
+
+    :param packs: ``{"gutenberg": path, "diaries": path}``; missing keys skipped.
+    :param k: Depth searched.
+    :param questions: The labeled questions.
+    :param progress: Optional status callable.
+    :returns: ``{"k", "scored", "skipped", "hybrid", "dense", "queries"}``.
+        ``hybrid`` and ``dense`` each hold ``hit_at_1``, ``hit_at_5``,
+        ``hit_at_k`` and ``mrr``.
+    """
+    say = progress or (lambda _message: None)
+    asked = [q for q in questions if q.pack in packs and _has_answer(packs[q.pack], q)]
+    skipped = [q.name for q in questions if q not in asked]
+    channels = {"hybrid": True, "dense": False}
+    ranks: dict[str, list[int | None]] = {name: [] for name in channels}
+    if asked:
+        vectors = _make_embedder().embed_texts([q.query for q in asked])
+        for question, vector in zip(asked, vectors, strict=True):
+            for name, lexical in channels.items():
+                hits = search_pack(
+                    packs[question.pack],
+                    vector,
+                    question.query,
+                    k=k,
+                    author=question.author,
+                    lexical=lexical,
+                )
+                right = [i for i, hit in enumerate(hits, start=1) if _is_right(question, hit)]
+                ranks[name].append(right[0] if right else None)
+
+    def summary(found: list[int | None]) -> dict:
+        placed = [rank for rank in found if rank is not None]
+        return {
+            "hit_at_1": sum(rank <= 1 for rank in placed),
+            "hit_at_5": sum(rank <= 5 for rank in placed),
+            "hit_at_k": len(placed),
+            "mrr": round(sum(1 / rank for rank in placed) / len(found), 4) if found else 0.0,
+        }
+
+    hybrid = summary(ranks["hybrid"])
+    result = {
+        "k": k,
+        "scored": len(asked),
+        "skipped": skipped,
+        "hybrid": hybrid,
+        "dense": summary(ranks["dense"]),
+        "queries": [
+            {"name": q.name, "hybrid_rank": ranks["hybrid"][i], "dense_rank": ranks["dense"][i]}
+            for i, q in enumerate(asked)
+        ],
+    }
+    say(
+        f"  {hybrid['hit_at_k']} of {len(asked)} labeled questions "
+        f"have a right passage in the top {k}"
+    )
+    return result
+
+
 # --------------------------------------------------------------------------
 # Orchestration
 # --------------------------------------------------------------------------
@@ -2009,6 +2200,7 @@ class ExportReport:
     packs: list[PackStats] = field(default_factory=list)
     golden: dict | None = None
     verification: dict | None = None
+    relevance: dict | None = None
     text_coverage: dict | None = None
     elapsed_s: float = 0.0
 
@@ -2156,6 +2348,10 @@ def export_swift(options: ExportOptions, *, progress=None) -> ExportReport:
             progress=say,
         )
 
+    if options.verify and options.with_vectors:
+        say("scoring the labeled questions")
+        report.relevance = score_labeled(pack_paths, k=options.golden_k, progress=say)
+
     if options.verify:
         say("checking that the packs hold all of their source text")
         coverage = check_packs(out, CORPUS_ROOT)
@@ -2249,6 +2445,7 @@ def _manifest(report: ExportReport, bundle: BundlePaths, options: ExportOptions)
         "total_bytes": report.total_bytes,
         "golden": "golden.json" if report.golden else None,
         "verification": report.verification,
+        "relevance": report.relevance,
         "text_coverage": report.text_coverage,
         "elapsed_s": round(report.elapsed_s, 1),
     }

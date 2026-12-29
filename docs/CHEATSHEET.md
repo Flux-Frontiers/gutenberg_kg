@@ -304,7 +304,7 @@ make export-swift                         # the full corpus, with --verify
 Produces `core.pack`, `gutenberg.pack` + `gutenberg.vectors`, `diaries.pack` +
 `diaries.vectors`, a `manifest.json`, and a `golden.json` parity file. Only
 chunk and section nodes are carried over — the query path reads nothing else —
-so a 5.7 GB bundle lands under 1 GB.
+so a 4.9 GB bundle lands under 1 GB.
 
 With `--verify`, the export also checks that every book and every parsed
 diary entry is in the packs. A missing piece of 10 or more characters fails
@@ -312,8 +312,19 @@ it and is listed in `text_gaps.tsv`; do not stage packs from a failed export.
 Before that, `make audit-diaries` checks each diary's parse (dates, entry
 counts, `entries.audit.tsv`) and that its chunks keep every entry's text.
 
+`--verify` also scores 58 questions with known answers and reports how many find
+a right passage in the top 10. See
+[On-device corpus packs](ON_DEVICE.md) for how a question is scored.
+
+Editors' notes in the diaries are shown to the reader and not searched. To
+search them too, rebuild the diaries, the bundle and the packs:
+
+```bash
+make build-diaries SEARCH_NOTES=1         # runs chunk-diaries with --search-notes
+```
+
 `--book`/`--genre`/`--spec` filter which books' passages and vectors are
-carried over — a demo of one book does not need the other 252 books' worth
+carried over — a demo of one book does not need the other 264 books' worth
 of index sitting beside it. See [Selective bundles](BUNDLES.md) for the spec
 format, and `gutenkg bundle build`/`export`/`image`/`make` for filtering (or
 rebuilding) the DocKG itself, not just this export.

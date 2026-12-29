@@ -929,6 +929,19 @@ class TestEditorNotes:
         pack = next(p for p in report.packs if p.name == "diaries.pack")
         assert pack.editor_notes == 1
 
+    def test_notes_built_to_be_searched_are_not_marked(self, annotated, tmp_path):
+        store = annotated / "diaries" / EVELYN_DIR / ".diarykg"
+        (store / "notes.json").write_text(
+            '{"version": 1, "searched": true, "days": {}}', encoding="utf-8"
+        )
+        out = tmp_path / "swift"
+        export_swift(
+            ExportOptions(bundle=annotated, out=out, with_vectors=False, golden=False, force=True)
+        )
+        assert _rows(out / "diaries.pack", "SELECT id FROM passages WHERE editor_note") == []
+        found = "SELECT rowid FROM passages_fts WHERE passages_fts MATCH ?"
+        assert len(_rows(out / "diaries.pack", found, ("canopy",))) == 1
+
     def test_a_note_is_not_in_the_word_index(self, annotated, tmp_path):
         out = tmp_path / "swift"
         export_swift(
@@ -1549,3 +1562,114 @@ class TestResolveCatalogSelectors:
         )
         assert keys == {"philosophy/Leviathan", "philosophy/The Republic"}
         assert missing == ()
+
+
+class TestLabeledQueries:
+    """Questions with a known right place, scored on a real pack."""
+
+    AXES = {"qfire": {4: 1.0}, "qsalt": {0: 1.0, 2: 0.5, 1: 0.1}, "qevelyn": {5: 1.0, 3: 0.5}}
+
+    @pytest.fixture
+    def scored(self, bundle, tmp_path, monkeypatch):
+        """Both packs with vectors, and an embedder that maps each test query to axes."""
+        np = pytest.importorskip("numpy")
+        diaries = bundle / "diaries"
+        _graph(
+            diaries / EVELYN_DIR / ".diarykg" / "graph.sqlite",
+            DIARY_COLUMNS,
+            [("p:1", "chunk", "September 2nd 1666", "The fire began.", "1666-09-02T00:00:00")],
+            edges=False,
+        )
+        _seed_source_vectors(bundle, [("c:1", 0), ("c:2", 1), ("s:1", 2)])
+        _seed_source_vectors(
+            bundle, [("p:1", 3), ("p:2", 4)], store=diaries / PEPYS_DIR / ".diarykg"
+        )
+        _seed_source_vectors(bundle, [("p:1", 5)], store=diaries / EVELYN_DIR / ".diarykg")
+        out = tmp_path / "scored"
+        export_swift(ExportOptions(bundle=bundle, out=out, golden=False, force=True))
+
+        class AxisEmbedder:
+            def embed_texts(self, texts):
+                vectors = []
+                for text in texts:
+                    vector = np.zeros(384, dtype=np.float32)
+                    for axis, weight in TestLabeledQueries.AXES[text].items():
+                        vector[axis] = weight
+                    vectors.append(vector)
+                return vectors
+
+        monkeypatch.setattr("gutenberg_kg.export_swift._make_embedder", lambda: AxisEmbedder())
+        return {"gutenberg": out / "gutenberg.pack", "diaries": out / "diaries.pack"}
+
+    def test_author_scope_keeps_one_diarist(self, scored):
+        from gutenberg_kg.export_swift import search_pack
+
+        np = pytest.importorskip("numpy")
+        vector = np.zeros(384, dtype=np.float32)
+        vector[5], vector[3] = 1.0, 0.5
+        everyone = search_pack(scored["diaries"], vector, "qevelyn", k=3)
+        assert everyone[0]["node_id"] == "evelyn-volume-1:p:1"
+        pepys = search_pack(scored["diaries"], vector, "qevelyn", k=3, author="Samuel Pepys")
+        assert [hit["node_id"] for hit in pepys] == ["pepys-complete:p:1", "pepys-complete:p:2"]
+
+    def test_ranks_the_first_hit_in_the_labeled_place(self, scored):
+        from gutenberg_kg.export_swift import score_labeled
+        from gutenberg_kg.labeled_queries import LabeledQuery
+
+        questions = (
+            LabeledQuery("day", "qfire", author="Samuel Pepys", days=("1666-09-03", "1666-09-03")),
+            LabeledQuery("book", "qsalt", pack="gutenberg", paths=("sacred-texts/",)),
+        )
+        result = score_labeled(scored, k=3, questions=questions)
+        assert result["scored"] == 2
+        assert result["skipped"] == []
+        assert result["queries"] == [
+            {"name": "day", "hybrid_rank": 1, "dense_rank": 1},
+            {"name": "book", "hybrid_rank": 2, "dense_rank": 2},
+        ]
+        assert result["dense"] == {"hit_at_1": 1, "hit_at_5": 2, "hit_at_k": 2, "mrr": 0.75}
+
+    def test_a_right_passage_below_k_is_a_miss(self, scored):
+        from gutenberg_kg.export_swift import score_labeled
+        from gutenberg_kg.labeled_queries import LabeledQuery
+
+        question = LabeledQuery("book", "qsalt", pack="gutenberg", paths=("sacred-texts/",))
+        result = score_labeled(scored, k=1, questions=(question,))
+        assert result["queries"] == [{"name": "book", "hybrid_rank": None, "dense_rank": None}]
+        assert result["dense"] == {"hit_at_1": 0, "hit_at_5": 0, "hit_at_k": 0, "mrr": 0.0}
+
+    def test_questions_the_pack_cannot_answer_are_skipped(self, scored):
+        """A selective export leaves books and diaries out; that is not a miss."""
+        from gutenberg_kg.export_swift import score_labeled
+        from gutenberg_kg.labeled_queries import LabeledQuery
+
+        questions = (
+            LabeledQuery("absent-book", "qsalt", pack="gutenberg", paths=("science-fiction/",)),
+            LabeledQuery("absent-day", "qfire", days=("1773-08-14", "1773-08-14")),
+            LabeledQuery(
+                "absent-author", "qfire", author="James Boswell", days=("1666-09-02", "1666-09-03")
+            ),
+        )
+        result = score_labeled(scored, k=3, questions=questions)
+        assert result["scored"] == 0
+        assert result["skipped"] == ["absent-book", "absent-day", "absent-author"]
+        only_books = score_labeled(
+            {"gutenberg": scored["gutenberg"]},
+            k=3,
+            questions=(LabeledQuery("day", "qfire", days=("1666-09-02", "1666-09-03")),),
+        )
+        assert only_books["skipped"] == ["day"]
+
+    def test_the_shipped_labels_are_well_formed(self):
+        from gutenberg_kg.export_swift import GOLDEN_QUERIES
+        from gutenberg_kg.labeled_queries import LABELED_QUERIES
+
+        names = [question.name for question in LABELED_QUERIES]
+        assert len(names) == len(set(names))
+        for question in LABELED_QUERIES:
+            assert bool(question.days) != bool(question.paths), question.name
+            assert question.pack == ("diaries" if question.days else "gutenberg"), question.name
+            if question.days:
+                assert question.days[0] <= question.days[1], question.name
+            if question.name.startswith("golden-"):
+                assert question.query in GOLDEN_QUERIES, question.name

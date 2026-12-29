@@ -1291,14 +1291,14 @@ files = [
 
 [[package]]
 name = "doc-kg"
-version = "0.34.0"
+version = "0.35.0"
 description = "A tool to build a semantically searchable knowledge graph from markdown and text documents"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "doc_kg-0.34.0-py3-none-any.whl", hash = "sha256:9f8b74ce0bf3911d78fbf97127b349aecf5e65a29889c9a895860c2eb3184976"},
-    {file = "doc_kg-0.34.0.tar.gz", hash = "sha256:33c3d1b693af6da9d87bcc915b92763c81e738bc21a85859968afa136be8e6ae"},
+    {file = "doc_kg-0.35.0-py3-none-any.whl", hash = "sha256:67a18c6b7966f894a296c3f6d4a8cb5e7e80ce6ce30abc91809f46d3ecc17a9b"},
+    {file = "doc_kg-0.35.0.tar.gz", hash = "sha256:78777aa9e88aea7938f4a014aa6d6dfd653249727f452af0176d040bb8a97d08"},
 ]
 
 [package.dependencies]
@@ -2180,14 +2180,14 @@ viz3d = ["PyQt5 (>=5.15.0)", "markdown (>=3.6)", "param (>=2.0.0)", "pyvista (>=
 
 [[package]]
 name = "kgmodule-utils"
-version = "0.40.0"
+version = "0.41.0"
 description = "Shared types, graph store, semantic index, and pipeline base for the KGModule SDK"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "kgmodule_utils-0.40.0-py3-none-any.whl", hash = "sha256:e4bcd06e787c25c4cbdeeaa498eb0655b5bb89d6dad385f839819a5cecf8277a"},
-    {file = "kgmodule_utils-0.40.0.tar.gz", hash = "sha256:67e19182d414da8002e37fa8c267d7f7950234102927e88e6dec3a51e90860a3"},
+    {file = "kgmodule_utils-0.41.0-py3-none-any.whl", hash = "sha256:6ffff3781feb2b836adc385556d8fcd56e25305eb60f03ac27be29a1d49bdb53"},
+    {file = "kgmodule_utils-0.41.0.tar.gz", hash = "sha256:3540b592035e7aac3f01f4d6c21ae88433e0b0846bbfe32911404c24ad441941"},
 ]
 
 [package.dependencies]
@@ -7248,4 +7248,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "af728bfc8f95e4c3686a31d84201533d596aae243c9d844f78ae0486e907f460"
+content-hash = "4efd781657108618e13010207b6b3eee8e6c746a8e36cd5be411b5526fe1dfb4"

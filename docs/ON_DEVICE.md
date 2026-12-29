@@ -3,7 +3,7 @@
 The [Knowledge Press app](KNOWLEDGE_PRESS.md#knowledge-press-app) for
 iPhone, iPad and Mac ([App Store](https://apps.apple.com/us/app/the-knowledge-press/id6812116080)) can write its
 answers with the language model built into iOS 26 / macOS 26, but an answer is only as good as the passages behind it —
-and those live in a 5.7 GB bundle. `gutenkg export-swift` turns that bundle
+and those live in a 4.9 GB bundle. `gutenkg export-swift` turns that bundle
 into three SQLite files a phone can hold, so retrieval stops being a network
 call.
 
@@ -16,7 +16,7 @@ gutenkg export-swift              # bundles/gutenberg-all → bundles/gutenberg-
 | File | Holds | Rough size |
 |---|---|---:|
 | `core.pack` | genres, books, authors and their voices (`gender`, `accent` from `corpus/authors/voices.json`), the Browse entry points | ~0.1 MB |
-| `gutenberg.pack` | 428 K chunk/section passages and their FTS5 index | ~550 MB |
+| `gutenberg.pack` | 427 K chunk/section passages and their FTS5 index | ~550 MB |
 | `gutenberg.vectors` | their embeddings, row-major, memory-mappable | ~150 MB |
 | `diaries.pack` | the four diaries, same schema plus `timestamp` | ~28 MB |
 | `diaries.vectors` | their embeddings | ~13 MB |
@@ -37,8 +37,8 @@ FTS5/BM25 query, and a reciprocal-rank fusion over `kind IN ('chunk','section')`
 with passage text hydrated from SQLite afterwards. It never walks the graph. So
 the packs carry chunks and sections and nothing else:
 
-- **324 K topic, entity and keyword nodes** — never read by a query.
-- **every edge** — 5.1 M of them, and the query path hops none.
+- **349 K topic, entity and keyword nodes** — never read by a query.
+- **every edge** — 4.3 M of them, and the query path hops none.
 - **the embed-text duplicate** of each passage — the `KIND:/TITLE:/FILE:/TEXT:`
   form that was embedded. The packs store the clean passage the reader sees.
 
@@ -82,6 +82,18 @@ delta. The benchmark that motivated the store choice
 for int8** on the real 361 K-vector subset, against 0.825 for the production
 LanceDB IvfFlat index — so the packs are not a mobile compromise. Below 0.9,
 the command says so and points at `--dtype float`.
+
+`--verify` also scores the labeled questions in
+`src/gutenberg_kg/labeled_queries.py`: 47 diary questions, each with the day or
+span of days that answers it, and 11 of the golden queries, each with the book
+that answers it. A question is searched the way the app searches it, dense and
+BM25 fused, with a diarist's name taken out of the words and used as the author
+scope. Its rank is the place of the first hit dated in the span, or from the
+book. The export prints how many questions have a right passage in the top 10
+and writes the full result, hybrid and dense, under `relevance` in
+`manifest.json`. A question whose diary or book is not in the packs is skipped.
+The score is a report: no value of it fails the export. On the 265-book corpus
+of 2026-12-29 it was 43 of 58 in the top 10, 21 of them first.
 
 `--verify` also checks that the packs hold all of their source text. Every
 parsed diary entry must be covered by the passages dated that day, and every
@@ -140,13 +152,17 @@ four diaries merged into `diaries.pack`. The prefix keeps the id unique while
 leaving it an opaque string, which is all either retrieval engine treats it
 as.
 
-`editor_note` is 1 on a diary passage that is nine-tenths or more editor's
-note, counted by following the square brackets through each diary day. Such a
+`editor_note` is 1 on an editor's note. The notes are cut from a diary before
+it is split, and the export gives each one a passage of its own after the
+passage it stood in. A passage that is still nine-tenths or more note, counted
+by following the square brackets through each diary day, is marked too. Such a
 passage has no vector (`vector_index` is NULL) and no row in the word index,
 so neither search finds it, and it stays in the pack for the reader. Notes
 are in modern words and came before the diarist's own text in search. A day
 whose brackets do not pair is left unmarked. The worker's diary search does
-not use this column.
+not use this column: the notes are not in its index either. In a diary built
+with `gutenkg chunk-diaries --search-notes` the notes stay in the text, are
+searched, and are not marked.
 
 The dense query is one join against a dense row index:
 

@@ -2,14 +2,14 @@
 # Format: <gutenberg_id>[TAB<title>]
 # Download: gutenkg download catalog scripts/catalogs/sacred-texts.txt --genre sacred-texts
 #
-# Note: KJV Bible (#10) is already in this genre (downloaded separately) — not listed here.
-# It is the only text with N:M verse format; VerseChunker auto-detects it.
+# Note: the KJV Bible (#10) and the KJV Apocrypha (#124) have N:M verse numbers;
+# VerseChunker auto-detects them.
 # All other texts are prose translations — semantic chunking is correct for them.
 
-2800	The Quran (Rodwell translation)
 2017	Dhammapada (F. Max Müller translation)
 2388	The Bhagavad Gita (Edwin Arnold verse translation)
 216	Tao Te Ching (James Legge translation)
 3283	The Upanishads (Max Müller translation)
 4094	The Analects of Confucius (James Legge translation)
 10	The Bible (King James Version)
+124	The Apocrypha (King James Version)

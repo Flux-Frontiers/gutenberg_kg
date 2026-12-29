@@ -65,8 +65,8 @@ the ID before anything is downloaded, and an entry whose titles share fewer
 than half their words is refused (`Gutenberg #1022 is 'Walking', not 'The
 Overcoat (Gogol)'`); the rest of the catalog carries on. `--dry-run` runs the
 check, so it vets a new catalog without writing anything. For a deliberate
-rename that shares no words with Gutenberg's title (`2800  The Quran`, which
-Gutenberg calls *The Koran*), pass `--no-title-check`. The check catches an ID
+rename that shares few words with Gutenberg's title (`216  Tao Te Ching`, which
+Gutenberg calls *The Tao Teh King*), pass `--no-title-check`. The check catches an ID
 that names an unrelated book, not a sibling volume of the right one.
 
 ---
@@ -390,6 +390,9 @@ gutenkg chunk-diaries
 
 Parses each diary's full text into a dated `.diary_source.psv` using the format named
 by its `.diary_format`, then splits that into timestamped entry files under `.diary/`.
+
+Editor's notes and footnotes are shown to the reader and not searched. `--search-notes`
+leaves them in the text that is searched; rebuild the indices after changing it.
 
 ---
 
