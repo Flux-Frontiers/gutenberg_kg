@@ -6,7 +6,6 @@
 # It is the only text with N:M verse format; VerseChunker auto-detects it.
 # All other texts are prose translations — semantic chunking is correct for them.
 
-2800	The Quran (Rodwell translation)
 2017	Dhammapada (F. Max Müller translation)
 2388	The Bhagavad Gita (Edwin Arnold verse translation)
 216	Tao Te Ching (James Legge translation)

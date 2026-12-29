@@ -19,7 +19,7 @@ DEFAULT_ENDPOINT = "http://localhost:8000"
 
 STANDARD_QUERIES: list[tuple[str, str, tuple[str, ...]]] = [
     ("philosophy", "What is justice according to Plato?", ("The Republic",)),
-    ("sacred-texts", "What does the Quran say about Moses?", ("The Quran",)),
+    ("sacred-texts", "What does Confucius say about filial piety?", ("The Analects of Confucius",)),
     (
         "world-literature",
         "How does Dante describe the circles of Hell?",

@@ -19,6 +19,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `search_pack` takes `author`, the scope the app uses for a question that
   names one diarist.
 
+### Removed
+
+- *The Quran* (Rodwell translation, #2800). The corpus holds 264 books. The
+  edition mixes the translator's preface and notes with the verses, and search
+  returned them as the book's own text. The golden query about it is now "What
+  does Confucius say about filial piety?".
+
 ### Changed
 
 - KG pins: doc-kg 0.35.0. A chunk or section over 1,024 characters is now

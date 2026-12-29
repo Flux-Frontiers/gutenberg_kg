@@ -9,8 +9,8 @@ at its work's year. Negative years are BC.
 
 | File | What it holds | Edited by |
 |---|---|---|
-| `corpus/pub_dates.tsv` | The resolved year for each of the 265 works, with its source, confidence, flags and the evidence behind it | `scripts/lookup_pub_dates.py` (do not hand-edit) |
-| `corpus/pub_dates_overrides.tsv` | 62 hand-dated works, each with its basis (`published`, `performed` or `composed`), confidence (`exact` or `approx`) and a note | Hand |
+| `corpus/pub_dates.tsv` | The resolved year for each of the 264 works, with its source, confidence, flags and the evidence behind it | `scripts/lookup_pub_dates.py` (do not hand-edit) |
+| `corpus/pub_dates_overrides.tsv` | 61 hand-dated works, each with its basis (`published`, `performed` or `composed`), confidence (`exact` or `approx`) and a note | Hand |
 | `scripts/lookup_pub_dates.py` | The resolver | Code |
 
 Both tables are keyed by `entry`, the `genre/Book Folder` path under
@@ -55,10 +55,10 @@ The Audel volumes are all 1929.
 |---|---|---|
 | `high` | 97 | Summary and Wikidata agree within two years |
 | `medium` | 98 | One source only |
-| `hand` | 62 | From the overrides file |
+| `hand` | 61 | From the overrides file |
 | `conflict` | 8 | The sources disagree; the earlier year was taken |
 
-By source: 97 summary and Wikidata, 74 summary only, 32 Wikidata only, 62
+By source: 97 summary and Wikidata, 74 summary only, 32 Wikidata only, 61
 override. Four Wikidata years are `approx` (Herodotus, Ovid, Plutarch,
 Plato's *Phaedo*) and two were clamped to the author's death (Mill's
 *Autobiography*, Marlowe's *Doctor Faustus*).

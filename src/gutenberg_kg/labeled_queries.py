@@ -112,7 +112,7 @@ LABELED_QUERIES: tuple[LabeledQuery, ...] = (
     # much wine in a London diary" has none and is left out.
     _book("golden-salt", "pillar of salt", "sacred-texts/The Bible (King James Version)/"),
     _book("golden-hell", "circles of Hell", "world-literature/The Divine Comedy (Cary)/", "world-literature/The Divine Comedy (Longfellow)/"),
-    _book("golden-moses", "What does the Quran say about Moses?", "sacred-texts/The Quran (Rodwell translation)/"),
+    _book("golden-confucius", "What does Confucius say about filial piety?", "sacred-texts/The Analects of Confucius (James Legge translation)/"),
     _book("golden-whale", "the whiteness of the whale", "american-literature/Moby Dick/"),
     _diary("golden-fire", "descriptions of the Great Fire of London", None, "1666-09-02", "1666-09-07"),
     _book("golden-duty", "the categorical imperative and moral duty", "philosophy/Groundwork of the Metaphysics of Morals (Kant)/"),
