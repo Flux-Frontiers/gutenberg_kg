@@ -12,9 +12,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-Elastic--2.0-lightgrey.svg" alt="Code License"/></a>
   <a href="https://www.gutenberg.org/"><img src="https://img.shields.io/badge/texts-Public%20Domain-green.svg" alt="Texts License"/></a>
   <img src="https://img.shields.io/badge/version-1.49.0-blue.svg" alt="Version"/>
-  <img src="https://img.shields.io/badge/corpus-264%20books-orange.svg" alt="Corpus"/>
+  <img src="https://img.shields.io/badge/corpus-265%20books-orange.svg" alt="Corpus"/>
   <img src="https://img.shields.io/badge/nodes-1.4M-green.svg" alt="Nodes"/>
-  <img src="https://img.shields.io/badge/edges-5.4M-green.svg" alt="Edges"/>
+  <img src="https://img.shields.io/badge/edges-5.5M-green.svg" alt="Edges"/>
   <a href="https://doi.org/10.5281/zenodo.20045389"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20045389-blue.svg" alt="DOI"/></a>
 </p>
 
@@ -26,7 +26,7 @@ GutenbergKG turns public-domain texts into a queryable library of knowledge grap
 
 Ask how Stoics, novelists, and sacred texts treat suffering; find accounts of the Great Fire in Pepys; compare what Rousseau and Thoreau mean by freedom. Retrieval is local and works without an LLM. An optional local or cloud model can turn the retrieved passages into a cited synthesis, but the evidence remains visible and inspectable.
 
-The included corpus contains **264 texts in 20 genres**: literature, philosophy, drama, diaries, sacred texts, travel, natural history, and technical reference. It is a working library, not a benchmark-sized black box.
+The included corpus contains **265 texts in 20 genres**: literature, philosophy, drama, diaries, sacred texts, travel, natural history, and technical reference. It is a working library, not a benchmark-sized black box.
 
 > **GutenbergKG is for readers, researchers, and builders** who want semantic discovery with a path back to the original text.
 
@@ -36,7 +36,7 @@ The included corpus contains **264 texts in 20 genres**: literature, philosophy,
 
 **[Open Knowledge Press Forest](https://flux-frontiers.github.io/knowledge_press/)**. It runs in the browser; there is nothing to install.
 
-Every book in the corpus is a tree, and the 264 trees stand in genre groves. You drive a lantern cart through them, along a ring road that links every grove or off it between the trunks. Each tree is grown from its book's DocKG graph by the same space-colonization rule `gutenkg viz3d` uses, so a book has the same silhouette in both. At the hub stands the corpus redwood, one tree for the whole library, with a limb reaching toward every book.
+Every book in the corpus is a tree, and the 265 trees stand in genre groves. You drive a lantern cart through them, along a ring road that links every grove or off it between the trunks. Each tree is grown from its book's DocKG graph by the same space-colonization rule `gutenkg viz3d` uses, so a book has the same silhouette in both. At the hub stands the corpus redwood, one tree for the whole library, with a limb reaching toward every book.
 
 - **G** opens the grove atlas and **B** lists every book; both jump you there.
 - **Q** rides the ring road. The tour stops at each grove and narrates it, as a caption and aloud.
@@ -217,14 +217,14 @@ The complete workflows—including catalogs, genre management, provenance, and r
 | Letters | 8 | 47,469 | 150,201 |
 | Technical Reference (IA) | 8 | 62,020 | 167,707 |
 | Natural History | 7 | 44,823 | 157,476 |
+| Sacred Texts | 7 | 29,022 | 137,871 |
 | Travel | 6 | 57,125 | 197,025 |
-| Sacred Texts | 6 | 24,161 | 117,043 |
 | German Literature | 5 | 15,691 | 48,659 |
 | World Literature | 4 | 18,541 | 66,008 |
 | Diaries | 4 | 89,941 | 448,438 |
 | Shakespeare | 4 | 6,271 | 20,974 |
 | Spanish Literature | 1 | 11,431 | 52,843 |
-| **Total** | **264** | **1,384,257** | **5,430,163** |
+| **Total** | **265** | **1,389,118** | **5,450,991** |
 <!-- END corpus-table -->
 
 </details>

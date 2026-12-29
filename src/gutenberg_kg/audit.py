@@ -63,7 +63,7 @@ KNOWN_TITLE_VARIANTS: frozenset[int] = frozenset(
         216,  # Tao Te Ching                ~ The Tao Teh King...
         4094,  # The Analects of Confucius   ~ The Chinese Classics, Vol. 1
         2388,  # The Bhagavad Gita           ~ The Song Celestial
-        2800,  # The Quran                   ~ The Koran
+        124,  # The Apocrypha (King James)  ~ Deuterocanonical Books of the Bible
         1900,  # Typee: A Peep at ...        ~ Typee: A Romance of the South Seas
         128,  # One Thousand and One Nights ~ The Arabian Nights Entertainments
         674,  # Parallel Lives              ~ Plutarch: Lives of the Noble Grecians and Romans
