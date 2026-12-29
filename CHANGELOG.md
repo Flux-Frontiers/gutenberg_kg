@@ -10,6 +10,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- *The Apocrypha* (King James Version, #124), so the corpus holds 265 books.
+  All 15 books and their 5,705 verses are in the verse index. The converter
+  missed three headings, and two books had no `chapter:verse` numbers, which
+  the verse chunker skips without a warning; both were corrected in the text
+  and noted in its `reference.md`. No wording was changed.
 - `gutenkg export-swift --verify` scores 58 labeled questions and reports how
   many put a right passage in the top 10. `labeled_queries.py` holds 47 diary
   questions, each with the day or days that answer it, and 11 of the golden
@@ -21,9 +26,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Removed
 
-- *The Quran* (Rodwell translation, #2800). The corpus holds 264 books. The
-  edition mixes the translator's preface and notes with the verses, and search
-  returned them as the book's own text. The golden query about it is now "What
+- *The Quran* (Rodwell translation, #2800). The edition mixes the
+  translator's preface and notes with the verses, and search returned them as the book's own text. The golden query about it is now "What
   does Confucius say about filial piety?".
 
 ### Changed

@@ -12,3 +12,4 @@
 3283	The Upanishads (Max Müller translation)
 4094	The Analects of Confucius (James Legge translation)
 10	The Bible (King James Version)
+124	The Apocrypha (King James Version)
