@@ -8,6 +8,8 @@ Keep BGE-small as the production embedder for now, and improve diary recall with
 
 **Correction, 2026-12-27.** The first version of this report scored Arctic-m on the structured DocKG input (`KIND`/`NAME`/`FILE` header), which costs that model about six questions at five and four at ten, and described its gain as modest. The rows are now labeled by input, and the raw-text rows were added from a second harness that reproduces the original rows to within one question (`~/daylines_test/embed_recon_20261227/recon.py` and `recon2.py`; ranks in `final_ranks.json`, log in `recon.log`).
 
+**Update, 2026-12-29.** On 166 book questions Arctic-m roughly ties the shipped BGE-small, and raw text, its best diary input, gives no reliable gain there. The recommendation to keep BGE-small stands. See [Book comparison on RELiC quotations](#book-comparison-on-relic-quotations-added-2026-12-29).
+
 Do not promote any candidate solely on these results. The recommended next gate is a blind question set with independent relevance judgments, scored beside the existing 47-question regression set, comparing the current pack with (a) Arctic-m at 256 and 384 dimensions, if model conversion and on-device latency are acceptable, and (b) rescue-only lexical matching on the current encoder. A rule-based spelling list and WordNet synonyms were built and tested; neither adds anything on these questions (see Period spelling list and lexical rescue).
 
 ## Evidence from earlier work
@@ -191,7 +193,7 @@ The current Swift manifest reports 393,129 book vectors and 33,616 diary vectors
 
 The existing `BGEEmbedder.mlpackage` uses roughly 63 MiB on disk. A 109M-parameter encoder has roughly 218 MB of FP16 weights before conversion overhead and any model quantization. Reducing vector dimension reduces index storage and similarity calculation but leaves encoder weight count and query inference compute largely unchanged. The base and Arctic-m encoders took about 123 and 140 seconds respectively in this run, compared with 20 seconds for small; they overlapped briefly, so these are rough measurements rather than a controlled throughput comparison. Mobile testing is required. Changing the model requires matching document and query vectors, newly generated corpus packs, tokenizer/CLS/prefix parity, manifest checks, recalibration of cosine floors (and similarity edge thresholds where applicable), and regression across books and other installed packs. Equal dimensionality alone does not imply compatible vectors.
 
-Arctic-m carries two further costs. Its measured gain needs raw passage text, and every passage is embedded through DocKG's `_build_index_text` header today; changing that builder also changes the book vectors, and books have not been measured on raw text. It also needs the query instruction on every query path (the shared `embed_query`, the worker handler and the Core ML export); none applies one now, and without it Arctic-m scores 17/47 at ten. E5-small-v2 likewise needs its `query: ` and `passage: ` prefixes on both sides.
+Arctic-m carries two further costs. Its measured gain needs raw passage text, and every passage is embedded through DocKG's `_build_index_text` header today; changing that builder also changes the book vectors, and on books raw text gave Arctic-m no reliable gain (see Book comparison on RELiC quotations). It also needs the query instruction on every query path (the shared `embed_query`, the worker handler and the Core ML export); none applies one now, and without it Arctic-m scores 17/47 at ten. E5-small-v2 likewise needs its `query: ` and `passage: ` prefixes on both sides.
 
 The one-line-per-piece approach adds about 14,048 search rows with the existing model (5.39 MB vector payload at 384 dimensions, plus text), and the previous 35B modernization took 103 minutes for the two-line-per-piece run. The app already groups dates and can use retrieved day IDs to locate original text; each modernization line should retain a stable link to source passages and be excluded from final citation text. Cutting editorial notes independently degraded search because some contained useful modern-language terms. A combined cut-plus-lines build should evaluate both recall and source fidelity.
 
@@ -205,6 +207,29 @@ Arctic-m v1.5 was exported with the recipe in `export_embedder.py` (torch 2.7.1,
 | BGE-small, shipped package | 66 MB | 0.60 ms | 1.27 ms | 1.80 ms | 1.3 s |
 
 Times are the median of 200 single-query calls after warmup on an Apple M5 Max; the Arctic query includes its instruction prefix. Arctic-m is about 2.5 times slower per query and 3.3 times larger. Query time is unlikely to be the obstacle on an older device; the added 150 MB of app size and memory is the real cost, partly offset at 256 dimensions by about 55 MB less vector storage. The oldest supported iPad has not been measured. Script: `~/daylines_test/embed_recon_20261227/coreml_arctic.py`; the exported packages were not kept.
+
+### Book comparison on RELiC quotations (added 2026-12-29)
+
+This run tests whether the diary gain carries over to books. It uses the 2025 RELiC questions for *The Scarlet Letter*, *The Awakening* and *Frankenstein*: literary criticism with a quotation removed, where the task is to find the passage that holds the quotation. Of 182 questions, 166 map to our passages (51, 60 and 55 by book; 151 distinct quotations). That is four fewer than the 170 source matches listed in the RELiC plan below. No question contains its own quotation.
+
+The passages are the 3,087 chunks of the three books in the current bundle. Search is dense only, exhaustive and limited to the source book. A hit is any chunk that touches the quotation. "Full" questions use all the criticism on both sides of the quotation (median 221 tokens). "Short" questions use only the sentence on each side (median 72 tokens). BGE-small as shipped has the header and no query instruction. All other rows below use the instruction. Freshly embedded BGE-small vectors matched the bundle's stored vectors on a 60-passage check (cosine 1.0).
+
+| Model and input | Full top 5 | Full top 10 | Full top 50 | Short top 5 | Short top 10 | Short top 50 |
+|---|---:|---:|---:|---:|---:|---:|
+| BGE-small structured, as shipped | 23 | 32 | 63 | 27 | 38 | 69 |
+| BGE-small raw text | 22 | 34 | 64 | 26 | 35 | 74 |
+| Arctic-m v1.5 384d structured | 26 | 38 | 77 | 28 | 37 | 76 |
+| Arctic-m v1.5 256d structured | 27 | 40 | 74 | 30 | 38 | 80 |
+| Arctic-m v1.5 384d raw text | 23 | 36 | 60 | 20 | 26 | 69 |
+| Arctic-m v1.5 256d raw text | 26 | 32 | 60 | 20 | 33 | 73 |
+| BGE-large structured | 31 | 40 | 83 | 29 | 41 | 87 |
+| BGE-large raw text | 26 | 34 | 75 | 33 | 42 | 84 |
+
+- **Arctic-m roughly ties the shipped model on books.** Its best row, 256 dimensions structured, gains 19 and loses 11 at ten on full questions (+4.8 points, 95% interval -1.3 to +11.4, McNemar p = 0.20). On short questions it gains 16 and loses 16.
+- **The best input differs between books and diaries.** Raw text gave Arctic-m its diary gain. On books, compared with the shipped model at ten, raw-text Arctic-m scores 32 vs 32 (256 dimensions) and 36 vs 32 (384) on full questions, and 33 vs 38 and 26 vs 38 on short ones. Adopting Arctic-m would mean raw text for diaries and the header for books.
+- **BGE-large is a quality ceiling, not an app candidate.** Its structured top-50 lead is statistically reliable (McNemar p = 0.002 full, 0.003 short). Its top-ten lead is not.
+
+These results give no book-side reason to change the encoder. They do not include the lexical channel, the whole-library scope or int8 vectors, and the questions are literary criticism, not reader questions. This run covers part of steps 2 and 4 of the RELiC plan below. The script, per-question ranks, full tables and question file (SHA-256 `b95ae8f4...`) are in `~/daylines_test/books_bakeoff_20261229/`.
 
 ## Decision criteria
 
