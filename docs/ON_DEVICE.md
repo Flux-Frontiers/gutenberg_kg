@@ -83,6 +83,18 @@ for int8** on the real 361 K-vector subset, against 0.825 for the production
 LanceDB IvfFlat index — so the packs are not a mobile compromise. Below 0.9,
 the command says so and points at `--dtype float`.
 
+`--verify` also scores the labeled questions in
+`src/gutenberg_kg/labeled_queries.py`: 47 diary questions, each with the day or
+span of days that answers it, and 11 of the golden queries, each with the book
+that answers it. A question is searched the way the app searches it, dense and
+BM25 fused, with a diarist's name taken out of the words and used as the author
+scope. Its rank is the place of the first hit dated in the span, or from the
+book. The export prints how many questions have a right passage in the top 10
+and writes the full result, hybrid and dense, under `relevance` in
+`manifest.json`. A question whose diary or book is not in the packs is skipped.
+The score is a report: no value of it fails the export. On the 265-book corpus
+of 2026-12-28 it was 44 of 58 in the top 10, 23 of them first.
+
 `--verify` also checks that the packs hold all of their source text. Every
 parsed diary entry must be covered by the passages dated that day, and every
 book by the source slices its passages point at (heading lines aside; the

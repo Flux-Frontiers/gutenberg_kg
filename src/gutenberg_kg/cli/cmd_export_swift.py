@@ -79,7 +79,8 @@ def _human(size: int) -> str:
 @click.option(
     "--verify",
     is_flag=True,
-    help="Measure the packs' recall against exact fp32 ground truth, and fail if the packs lose source text.",
+    help="Measure the packs' recall against exact fp32 ground truth, score the "
+    "labeled questions, and fail if the packs lose source text.",
 )
 @click.option("--force", is_flag=True, help="Overwrite a non-empty output directory.")
 @click.option(
@@ -243,6 +244,14 @@ def export_swift_cmd(
                 "  WARNING: recall is below the 0.9 parity gate. "
                 "Rebuild with --dtype float if answers look thin."
             )
+
+    if report.relevance and report.relevance["scored"]:
+        found = report.relevance["hybrid"]
+        click.echo(
+            f"\n  labeled questions: {found['hit_at_k']} of {report.relevance['scored']} "
+            f"in the top {report.relevance['k']}, {found['hit_at_1']} first"
+            f"  ·  MRR {found['mrr']:.3f}"
+        )
 
     click.echo(f"\nWrote {report.out} in {report.elapsed_s:.1f}s")
     click.echo(
