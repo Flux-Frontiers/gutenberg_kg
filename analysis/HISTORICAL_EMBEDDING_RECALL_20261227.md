@@ -10,6 +10,8 @@ Keep BGE-small as the production embedder for now, and improve diary recall with
 
 **Update, 2026-12-29.** On 166 book questions Arctic-m roughly ties the shipped BGE-small, and raw text, its best diary input, gives no reliable gain there. The recommendation to keep BGE-small stands. See [Book comparison on RELiC quotations](#book-comparison-on-relic-quotations-added-2026-12-29).
 
+Re-sorting BGE-small's results with a second model helps diaries but not books: the right day is in the top five for 32 (small model) or 36 (large model) of 47 questions, against 26 with a rebuild of the current method. Try the small model on diaries only, on the blind question set. The diary pack has also changed since the tables in this report were made: dense BGE-small now scores 23 at five and 29 at ten, not 29 and 34. See [Re-sorting BGE-small results](#re-sorting-bge-small-results-added-2026-12-29).
+
 Do not promote any candidate solely on these results. The recommended next gate is a blind question set with independent relevance judgments, scored beside the existing 47-question regression set, comparing the current pack with (a) Arctic-m at 256 and 384 dimensions, if model conversion and on-device latency are acceptable, and (b) rescue-only lexical matching on the current encoder. A rule-based spelling list and WordNet synonyms were built and tested; neither adds anything on these questions (see Period spelling list and lexical rescue).
 
 ## Evidence from earlier work
@@ -230,6 +232,27 @@ The passages are the 3,087 chunks of the three books in the current bundle. Sear
 - **BGE-large is a quality ceiling, not an app candidate.** Its structured top-50 lead is statistically reliable (McNemar p = 0.002 full, 0.003 short). Its top-ten lead is not.
 
 These results give no book-side reason to change the encoder. They do not include the lexical channel, the whole-library scope or int8 vectors, and the questions are literary criticism, not reader questions. This run covers part of steps 2 and 4 of the RELiC plan below. The script, per-question ranks, full tables and question file (SHA-256 `b95ae8f4...`) are in `~/daylines_test/books_bakeoff_20261229/`.
+
+### Re-sorting BGE-small results (added 2026-12-29)
+
+This run tests whether a cross-encoder, a second model that reads the question and a passage together, can put the right passage higher without changing the index. It takes BGE-small's top 50 and the top 50 from keyword search (BM25), pools them, and re-sorts the pool on raw passage text. The baseline is the same two lists merged by RRF (k=60), a rebuild of the current search method, not the worker or app code itself.
+
+**The diary baseline has changed.** The diary pack of 2026-12-29 leaves the editor's notes out of search and has 32,681 searchable passages, against 33,616 in the pack used for the tables above. Dense BGE-small now scores 23 at five and 29 at ten on the 47 questions, down from 29 and 34, because some of the old hits were the editor's notes. The shipped vectors give the same 23 and 29. Arctic-m 256d int8 on raw text scores 29 and 35 on this pack. Do not compare the diary rows below with the earlier tables.
+
+| Method | Diary top 5 (of 47) | Diary top 10 | Books full top 5 (of 166) | Books full top 10 | Books short top 5 | Books short top 10 |
+|---|---:|---:|---:|---:|---:|---:|
+| BGE-small dense only | 23 | 29 | 24 | 32 | 28 | 38 |
+| Dense + keyword RRF (baseline) | 26 | 32 | 29 | 44 | 35 | 43 |
+| Re-sorted by ms-marco-MiniLM-L-6-v2 (23M) | 32 | 36 | 10 | 13 | 22 | 29 |
+| Re-sorted by bge-reranker-base | 17 | 27 | 9 | 16 | 26 | 37 |
+| Re-sorted by bge-reranker-v2-m3 (568M) | 36 | 38 | 30 | 43 | 39 | 48 |
+
+- **Diaries improve.** Against the baseline at five, bge-reranker-v2-m3 gains 11 and loses 1 (McNemar p = 0.006), and MiniLM gains 7 and loses 1 (p = 0.07). The top-ten gains are not statistically reliable (p = 0.07 and 0.29).
+- **Books do not.** bge-reranker-v2-m3 roughly ties the baseline. MiniLM is reliably worse on both question lengths, and bge-reranker-base on full questions.
+- **Keyword candidates matter.** The right day is in the dense top 50 for 35 of 47 diary questions, and in the pooled set for 40. That is the ceiling for re-sorting. Re-sorting the dense list alone gives bge-reranker-v2-m3 29 at five and 31 at ten.
+- **Cost.** On this Mac's GPU, a diary question with about 93 candidates takes a median 38 ms with MiniLM and 434 ms with bge-reranker-v2-m3. Neither has been converted to Core ML or timed on an iPad.
+
+A re-sorter keeps the design constraint on the index: it writes no text and needs no rebuild. It does add a second fixed model at query time. The next step is MiniLM on diaries only, scored on the blind question set, because these 47 questions have been used throughout development. bge-reranker-v2-m3 looks practical only on the server. Scripts, scores and candidates are in `~/daylines_test/rerank_20261229/`.
 
 ## Decision criteria
 
