@@ -83,6 +83,7 @@ from pathlib import Path
 
 from imagewright import ImageSynthesizer, image_config_from_env
 from kg_utils.retrieval import attach_content_by_sqlite
+from kg_utils.retrieval.diary_plan import PICK_CANDIDATES, DiaryPlan, lead_with, weave
 from kg_utils.synthesis import text_synth_for_backend, text_synthesizer_from_env
 from kg_utils.worker import handle_aux_ops
 
@@ -92,14 +93,7 @@ from gutenberg_kg.diary_meta import diary_slug as _diary_slug
 from gutenberg_kg.serve.cors import CORS_ENV, cors_origins
 from gutenberg_kg.serve.diary_browse import diary_chapter as _diary_chapter
 from gutenberg_kg.serve.diary_browse import diary_chapters as _diary_chapters
-from gutenberg_kg.serve.diary_plan import (
-    PICK_CANDIDATES,
-    DiaryPlan,
-    lead_with,
-    pick_diary_entries,
-    plan_diary_query,
-    weave,
-)
+from gutenberg_kg.serve.diary_plan import pick_diary_entries, plan_diary_query
 from gutenberg_kg.serve.fusion import merge_by_rank as _merge_by_rank
 from gutenberg_kg.serve.image_backends import image_backends, image_synth_for_backend
 from gutenberg_kg.serve.moot_ops import MOOT_OPS, MootSessions, authorized

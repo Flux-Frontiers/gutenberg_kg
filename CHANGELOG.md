@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The diary planner is the shared one, `kg_utils.retrieval.diary_plan`. The
+  worker keeps its prompts and the names that pick a diary. Plans and picks
+  are unchanged. The kgmodule-utils floor is 0.41.0.
+- A full `build-corpus` no longer deletes `vectors.sqlite` first.
+  kgmodule-utils 0.41.0 shrinks the file when it wipes it.
+
 ## [1.50.0] - 2026-12-29
 
 ### Added
