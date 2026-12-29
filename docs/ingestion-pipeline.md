@@ -69,7 +69,7 @@ All genres in a strategy group are processed together in one DocKG pass.
 ```
 
 **Output:** `bundles/gutenberg-all/.dockg/graph.sqlite`
-745,749 nodes · all genres in one table
+743,649 nodes · all genres in one table
 
 ---
 
@@ -220,8 +220,8 @@ the `file_path` prefix — no extra node fields required.
 ```
   bundles/gutenberg-all/
   ├── .dockg/
-  │   ├── graph.sqlite          3.9 GB   (745,749 nodes; embed-text, topics, entities)
-  │   ├── vectors.sqlite        0.75 GB  (396 K × 384-dim fp32 vectors, chunks and sections; sqlite-vec)
+  │   ├── graph.sqlite          3.9 GB   (743,649 nodes; embed-text, topics, entities)
+  │   ├── vectors.sqlite        0.75 GB  (395 K × 384-dim fp32 vectors, chunks and sections; sqlite-vec)
   │   └── catalog.json          size varies  (265 books · author/title/ID)
   │
   └── diaries/
@@ -230,7 +230,7 @@ the `file_path` prefix — no extra node fields required.
       ├── The Diary of John Evelyn — Volume 2/.diarykg/
       └── The Journal of a Tour to the Hebrides with Samuel Johnson/.diarykg/
 
-  Total: ~4.3 GB  ·  Build time: 34m  ·  streaming embed (single-process)
+  Total: ~4.9 GB  ·  Build time: 34m  ·  streaming embed (single-process)
 ```
 
 ---

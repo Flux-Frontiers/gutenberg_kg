@@ -3,7 +3,7 @@
 The [Knowledge Press app](KNOWLEDGE_PRESS.md#knowledge-press-app) for
 iPhone, iPad and Mac ([App Store](https://apps.apple.com/us/app/the-knowledge-press/id6812116080)) can write its
 answers with the language model built into iOS 26 / macOS 26, but an answer is only as good as the passages behind it —
-and those live in a 5.7 GB bundle. `gutenkg export-swift` turns that bundle
+and those live in a 4.9 GB bundle. `gutenkg export-swift` turns that bundle
 into three SQLite files a phone can hold, so retrieval stops being a network
 call.
 
@@ -16,7 +16,7 @@ gutenkg export-swift              # bundles/gutenberg-all → bundles/gutenberg-
 | File | Holds | Rough size |
 |---|---|---:|
 | `core.pack` | genres, books, authors and their voices (`gender`, `accent` from `corpus/authors/voices.json`), the Browse entry points | ~0.1 MB |
-| `gutenberg.pack` | 428 K chunk/section passages and their FTS5 index | ~550 MB |
+| `gutenberg.pack` | 427 K chunk/section passages and their FTS5 index | ~550 MB |
 | `gutenberg.vectors` | their embeddings, row-major, memory-mappable | ~150 MB |
 | `diaries.pack` | the four diaries, same schema plus `timestamp` | ~28 MB |
 | `diaries.vectors` | their embeddings | ~13 MB |
@@ -37,8 +37,8 @@ FTS5/BM25 query, and a reciprocal-rank fusion over `kind IN ('chunk','section')`
 with passage text hydrated from SQLite afterwards. It never walks the graph. So
 the packs carry chunks and sections and nothing else:
 
-- **324 K topic, entity and keyword nodes** — never read by a query.
-- **every edge** — 5.1 M of them, and the query path hops none.
+- **349 K topic, entity and keyword nodes** — never read by a query.
+- **every edge** — 4.3 M of them, and the query path hops none.
 - **the embed-text duplicate** of each passage — the `KIND:/TITLE:/FILE:/TEXT:`
   form that was embedded. The packs store the clean passage the reader sees.
 
@@ -93,7 +93,7 @@ book. The export prints how many questions have a right passage in the top 10
 and writes the full result, hybrid and dense, under `relevance` in
 `manifest.json`. A question whose diary or book is not in the packs is skipped.
 The score is a report: no value of it fails the export. On the 265-book corpus
-of 2026-12-28 it was 44 of 58 in the top 10, 23 of them first.
+of 2026-12-29 it was 43 of 58 in the top 10, 21 of them first.
 
 `--verify` also checks that the packs hold all of their source text. Every
 parsed diary entry must be covered by the passages dated that day, and every
