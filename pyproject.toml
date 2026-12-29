@@ -106,7 +106,7 @@ dependencies = [
     # Keep this floor equal to the highest one declared in the extras below:
     # scripts/check_pins.py only compares the highest, so a stale low floor here
     # is drift the gate cannot see.
-    "kgmodule-utils[synthesis,sqlite-vec]>=0.40.0",
+    "kgmodule-utils[synthesis,sqlite-vec]>=0.41.0",
     "rich>=14.3.3,<15",
     "doc-kg (>=0.35.0)",  # chunk text keeps source whitespace (item 83); transformers 5.x, see kgdeps
     "diary-kg (>=0.109.0)",
