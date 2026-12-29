@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `gutenkg export-swift --verify` scores 58 labeled questions and reports how
+  many put a right passage in the top 10. `labeled_queries.py` holds 47 diary
+  questions, each with the day or days that answer it, and 11 of the golden
+  queries, each with the book that answers it. The result goes under
+  `relevance` in `manifest.json`. It is a report and fails nothing. A question
+  whose diary or book is not in the packs is skipped.
+- `search_pack` takes `author`, the scope the app uses for a question that
+  names one diarist.
+
 ### Changed
 
 - **Editor's notes stay in a diary for the reader and are no longer searched.**
