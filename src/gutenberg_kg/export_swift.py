@@ -143,7 +143,7 @@ RRF_K = 60
 GOLDEN_QUERIES: tuple[str, ...] = (
     "pillar of salt",
     "circles of Hell",
-    "What does the Quran say about Moses?",
+    "What does Confucius say about filial piety?",
     "the whiteness of the whale",
     "descriptions of the Great Fire of London",
     "the categorical imperative and moral duty",

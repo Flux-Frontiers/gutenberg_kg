@@ -136,7 +136,7 @@ _NODE_KIND_COLOR: dict[str, str] = {
 
 _SUGGESTED_QUERIES: list[tuple[str, str]] = [
     ("philosophy", "What is justice according to Plato?"),
-    ("sacred-texts", "What does the Quran say about Moses?"),
+    ("sacred-texts", "What does Confucius say about filial piety?"),
     ("world-literature", "How does Dante describe the circles of Hell?"),
     ("russian-literature", "How does Tolstoy portray the Napoleonic invasion?"),
     ("french-literature", "How did Jules Verne describe undersea exploration?"),

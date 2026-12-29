@@ -27,7 +27,6 @@ Format: `- [ ] Title — Author (Gutenberg ID #NNNNN | IA)` — check the box wh
 ## Sacred Texts *(verse-type — drives doc_kg verse heading work)*
 
 - [x] The Bible — King James Version (#10)
-- [x] Quran — Rodwell translation (#2800) *(wishlist said Yusuf Ali; the corpus holds Rodwell)*
 - [x] The Dhammapada — Max Müller translation *(in corpus; was never listed here)*
 - [ ] The Torah / Tanakh — JPS 1917 translation *(not on Gutenberg; #1097 was Shaw's Mrs. Warren's Profession)*
 - [x] Bhagavad Gita — Edwin Arnold verse translation (#2388)
