@@ -8,34 +8,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.50.0] - 2026-12-29
+
 ### Added
 
-- *The Apocrypha* (King James Version, #124), so the corpus holds 265 books.
-  All 15 books and their 5,705 verses are in the verse index. The converter
-  missed three headings, and two books had no `chapter:verse` numbers, which
-  the verse chunker skips without a warning; both were corrected in the text
-  and noted in its `reference.md`. No wording was changed.
+- *The Apocrypha* (King James Version, #124). All 15 books and their 5,705
+  verses are in the verse index. The converter missed three headings, and two
+  books had no `chapter:verse` numbers, which the verse chunker skips without
+  a warning; both were corrected in the text and noted in its `reference.md`.
+  No wording was changed. The corpus holds 265 books.
 - `gutenkg export-swift --verify` scores 58 labeled questions and reports how
   many put a right passage in the top 10. `labeled_queries.py` holds 47 diary
   questions, each with the day or days that answer it, and 11 of the golden
   queries, each with the book that answers it. The result goes under
   `relevance` in `manifest.json`. It is a report and fails nothing. A question
   whose diary or book is not in the packs is skipped.
+- `gutenkg chunk-diaries --search-notes`, or `make build-diaries
+  SEARCH_NOTES=1`, leaves the editor's notes in the entry text so they are
+  searched too. `.diary_notes.json` records the choice, and `export-swift`
+  then marks no passage as a note. It is a build option because a note that
+  can be searched needs a vector in every store: it takes effect at the next
+  rebuild and export.
 - `search_pack` takes `author`, the scope the app uses for a question that
   names one diarist.
 
-### Removed
-
-- *The Quran* (Rodwell translation, #2800). The edition mixes the
-  translator's preface and notes with the verses, and search returned them as the book's own text. The golden query about it is now "What
-  does Confucius say about filial piety?".
-
 ### Changed
-
-- KG pins: doc-kg 0.35.0. A chunk or section over 1,024 characters is now
-  embedded whole, in overlapping windows, where only its first 1,024
-  characters were before. Takes effect at the next full `build-corpus`; 3,245
-  of 380,901 book chunks get a new vector, and the few diary chunks that long.
 
 - **Editor's notes stay in a diary for the reader and are no longer searched.**
   The parser follows the square brackets through each dated entry and takes
@@ -50,16 +47,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   rebuilt and a new export. Of 47 test questions the right day is in the first
   ten for 29, against 32 with the notes searched as they are in 1.49.0
   (measured 2026-12-24).
+- KG pins: doc-kg 0.35.0. A chunk or section over 1,024 characters is now
+  embedded whole, in overlapping windows, where only its first 1,024
+  characters were before. Takes effect at the next full `build-corpus`; 3,245
+  of 380,901 book chunks get a new vector, and the few diary chunks that long.
 - KG pins: kgmodule-utils 0.41.0, in the lock and the worker Dockerfile.
 
-### Added
+### Removed
 
-- **`gutenkg chunk-diaries --search-notes`**, or `make build-diaries
-  SEARCH_NOTES=1`, leaves the notes in the entry text so they are searched too.
-  `.diary_notes.json` records the choice, and `export-swift` then marks no
-  passage as a note. It is a build option because a note that can be searched
-  needs a vector in every store: it takes effect at the next rebuild and
-  export.
+- *The Quran* (Rodwell translation, #2800). The edition mixes the translator's
+  preface and notes with the verses, and search returned them as the book's
+  own text. The golden query about it is now "What does Confucius say about
+  filial piety?".
 
 ### Fixed
 
