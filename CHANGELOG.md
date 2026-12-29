@@ -21,6 +21,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- KG pins: doc-kg 0.35.0. A chunk or section over 1,024 characters is now
+  embedded whole, in overlapping windows, where only its first 1,024
+  characters were before. Takes effect at the next full `build-corpus`; 3,245
+  of 380,901 book chunks get a new vector, and the few diary chunks that long.
+
 - **Editor's notes stay in a diary for the reader and are no longer searched.**
   The parser follows the square brackets through each dated entry and takes
   out every note of 40 characters or more, and every Footnote, Sidenote and
