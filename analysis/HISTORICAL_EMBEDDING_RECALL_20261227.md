@@ -8,7 +8,9 @@ Keep BGE-small as the production embedder for now, and improve diary recall with
 
 **Correction, 2026-12-27.** The first version of this report scored Arctic-m on the structured DocKG input (`KIND`/`NAME`/`FILE` header), which costs that model about six questions at five and four at ten, and described its gain as modest. The rows are now labeled by input, and the raw-text rows were added from a second harness that reproduces the original rows to within one question (`~/daylines_test/embed_recon_20261227/recon.py` and `recon2.py`; ranks in `final_ranks.json`, log in `recon.log`).
 
-**Update, 2026-12-29.** On 166 book questions Arctic-m roughly ties the shipped BGE-small, and raw text, its best diary input, gives no reliable gain there. The recommendation to keep BGE-small stands. See [Book comparison on RELiC quotations](#book-comparison-on-relic-quotations-added-2026-12-29).
+**Update, 2026-12-29: blind test result.** Keep BGE-small with keyword search. On 140 new diary questions Arctic-m and the small re-sorter (MiniLM) both did worse than a rebuild of the current method, so the case for Arctic-m above no longer holds. The large re-sorter, bge-reranker-v2-m3, put a right answer in the top five for 108 questions against 91. It is the one candidate worth trying, on the server and for diaries only. This replaces the advice below to try the small model. See [Blind diary test](#blind-diary-test-added-2026-12-29).
+
+**Earlier the same day.** On 166 book questions Arctic-m roughly ties the shipped BGE-small, and raw text, its best diary input, gives no reliable gain there. The recommendation to keep BGE-small stands. See [Book comparison on RELiC quotations](#book-comparison-on-relic-quotations-added-2026-12-29).
 
 Re-sorting BGE-small's results with a second model helps diaries but not books: the right day is in the top five for 32 (small model) or 36 (large model) of 47 questions, against 26 with a rebuild of the current method. Try the small model on diaries only, on the blind question set. The diary pack has also changed since the tables in this report were made: dense BGE-small now scores 23 at five and 29 at ten, not 29 and 34. See [Re-sorting BGE-small results](#re-sorting-bge-small-results-added-2026-12-29).
 
@@ -252,7 +254,30 @@ This run tests whether a cross-encoder, a second model that reads the question a
 - **Keyword candidates matter.** The right day is in the dense top 50 for 35 of 47 diary questions, and in the pooled set for 40. That is the ceiling for re-sorting. Re-sorting the dense list alone gives bge-reranker-v2-m3 29 at five and 31 at ten.
 - **Cost.** On this Mac's GPU, a diary question with about 93 candidates takes a median 38 ms with MiniLM and 434 ms with bge-reranker-v2-m3. Neither has been converted to Core ML or timed on an iPad.
 
-A re-sorter keeps the design constraint on the index: it writes no text and needs no rebuild. It does add a second fixed model at query time. The next step is MiniLM on diaries only, scored on the blind question set, because these 47 questions have been used throughout development. bge-reranker-v2-m3 looks practical only on the server. Scripts, scores and candidates are in `~/daylines_test/rerank_20261229/`.
+A re-sorter keeps the design constraint on the index: it writes no text and needs no rebuild. It does add a second fixed model at query time. These 47 questions have been used throughout development, so the gain needed a blind check. MiniLM failed it and bge-reranker-v2-m3 held up (see Blind diary test). bge-reranker-v2-m3 looks practical only on the server. Scripts, scores and candidates are in `~/daylines_test/rerank_20261229/`.
+
+### Blind diary test (added 2026-12-29)
+
+This run repeats the diary comparison on new questions. A script drew 140 diary days at random (80 Pepys, 40 Evelyn, 20 Boswell; seed 20261229), skipping every day used in the 47- and 50-question sets. Four AI agents each wrote questions for a quarter of the days, in modern wording, from the diary text alone. They were not told about the models, the purpose or any search result. The questions are test data only and are not indexed. The rules, the main comparison and the pass mark for MiniLM were fixed before any question was written, and the questions were locked before any method ran.
+
+All methods search the 2026-12-29 pack within one diarist. "Keyword" means merging with the top 50 BM25 results by RRF. The baseline is again a rebuild of the current search, not the worker or app code. The source-day score counts any passage of the day the question was written from. The judged score also accepts a passage from another day that answers the question. Three AI judges read the top five of every method without being told which method found what, and accepted 10 such passages.
+
+| Method | Source day top 5 (of 140) | Source day top 10 | Judged top 5 | Judged top 10 | Judged top 5 gained / lost vs baseline |
+|---|---:|---:|---:|---:|---|
+| BGE-small + keyword (baseline) | 87 | 104 | 91 | 106 | - |
+| BGE-small dense only | 71 | 86 | 73 | 88 | 9 / 27 (p = 0.004) |
+| Baseline re-sorted by MiniLM | 83 | 93 | 84 | 94 | 11 / 18 (p = 0.26) |
+| Baseline re-sorted by bge-reranker-v2-m3 | 107 | 110 | 108 | 111 | 23 / 6 (p = 0.002) |
+| Arctic-m 256d int8 raw text, dense only | 69 | 76 | 70 | 78 | 8 / 29 (p < 0.001) |
+| Arctic-m 256d int8 raw text + keyword | 74 | 94 | 78 | 97 | 7 / 20 (p = 0.02) |
+| Arctic-m + keyword, re-sorted by MiniLM | 77 | 91 | 79 | 93 | 9 / 21 (p = 0.04) |
+
+- **MiniLM fails.** The pass mark was at least 5 points better at five on both scores, with p < 0.05 on the source day. It scored lower than the baseline on both. Its gain on the 47 questions did not repeat.
+- **Arctic-m fails.** With keyword search it finds fewer right days in the top five than BGE-small does. Its dense-only lead on the 47 questions did not repeat either (70 against 73).
+- **bge-reranker-v2-m3 holds up.** It gains 12 points at five on the judged score, and no diarist does worse. It was a secondary comparison with no pass mark set in advance. Its top-ten gain is not statistically reliable (p = 0.33).
+- **Keyword search matters.** Without it, BGE-small drops from 91 to 73 at five.
+
+Limits: AI agents wrote and judged the questions, and wrote them while looking at the answer, which may favor keyword matching. Real readers' questions may differ. Rules, questions, marks and scripts are in `~/daylines_test/blind_20261229/`.
 
 ## Decision criteria
 
