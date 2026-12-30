@@ -363,18 +363,13 @@ def test_embedded_kinds_are_the_searched_kinds():
     """A kind the worker or the app searches must be embedded, and no other is.
 
     ``export_swift.SEARCHED_KINDS`` is the app's list; the worker's filter is a
-    literal in ``serve/handler.py``. If the three drift apart, a searched kind
+    literal in ``serve/diary_search.py``. If the three drift apart, a searched kind
     has no vectors and returns nothing.
     """
-    from pathlib import Path
-
-    import gutenberg_kg
     from gutenberg_kg.build_corpus import EMBED_KINDS
     from gutenberg_kg.export_swift import SEARCHED_KINDS
+    from gutenberg_kg.serve.diary_search import DIARY_WHERE
 
     assert set(EMBED_KINDS) == set(SEARCHED_KINDS)
-    # Read the worker's filter from its source: importing the handler needs
-    # kg-rag, which the base install (and CI's Test job) does not have.
-    source = (Path(gutenberg_kg.__file__).parent / "serve" / "handler.py").read_text()
     quoted = ", ".join(f"'{kind}'" for kind in EMBED_KINDS)
-    assert f'_DIARY_WHERE = "kind IN ({quoted})"' in source
+    assert DIARY_WHERE == f"kind IN ({quoted})"
