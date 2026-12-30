@@ -95,7 +95,12 @@ from gutenberg_kg.serve.diary_browse import diary_chapter as _diary_chapter
 from gutenberg_kg.serve.diary_browse import diary_chapters as _diary_chapters
 from gutenberg_kg.serve.diary_plan import pick_diary_entries, plan_diary_query
 from gutenberg_kg.serve.diary_search import DIARY_WHERE as _DIARY_WHERE
-from gutenberg_kg.serve.diary_search import DiaryWords, hybrid_rows, named_diarist
+from gutenberg_kg.serve.diary_search import (
+    DiaryWords,
+    hybrid_rows,
+    leaves_books_out,
+    named_diarist,
+)
 from gutenberg_kg.serve.fusion import merge_by_rank as _merge_by_rank
 from gutenberg_kg.serve.image_backends import image_backends, image_synth_for_backend
 from gutenberg_kg.serve.moot_ops import MOOT_OPS, MootSessions, authorized
@@ -1239,37 +1244,9 @@ def handler(job: dict) -> dict:
         _enrich_catalog(hits)
         kgs_queried = len(_DIARY_TABLES)
     else:
-        # Semantic-first: rank chunks by their own cosine distance (no graph-hop
-        # expansion), so a query that names a book surfaces that book on top.
-        hits, rescued = _semantic_search(
-            query,
-            k=k,
-            min_score=min_score,
-            semantic_floor=semantic_floor,
-            genre_filter=scope["genre_filter"],
-            book_filter=scope["book_filter"],
-        )
-        _enrich_catalog(hits)
-        kgs_queried = 1  # the consolidated 'gutenberg' DocKG
+        dhits: list[dict] = []
+        diary_rescued: set[str] = set()
         if corpus == "all":
-            # Fold in the diaries by fused *rank*, not by score.
-            #
-            # Both lists arrive ranked already, by RRF, and re-sorting the
-            # union on score discards that. It
-            # does so in the one place it hurts most: a literal BM25 match owes
-            # its rank to the lexical channel precisely because the dense
-            # channel buried it, so its cosine is low by construction. "pillar
-            # of salt" fuses the Lot's-wife verse to the top of the books at
-            # 0.59, where every diary chunk scores ~0.70; sorting the union by
-            # score does not reorder the verse, it drops it out of the top k
-            # entirely. The better the lexical channel works, the more reliably
-            # the merge threw its result away.
-            #
-            # But only a *rescued* hit needs that protection.  Merging every
-            # hit by rank made the fold a strict round-robin -- ids are
-            # disjoint, so rank 0 ties rank 0 -- and four diaries took half of
-            # every window.  Both searches report which ids BM25 rescued;
-            # those keep their fused rank and the rest compete on cosine.
             dhits, diary_rescued = _semantic_search_diaries(
                 query,
                 k=k,
@@ -1279,22 +1256,59 @@ def handler(job: dict) -> dict:
                 pick=pick,
             )
             _enrich_catalog(dhits)
-            # A plan that narrowed by date or diarist found its hits where the
-            # question's cosine could not, so they keep their rank like a rescue.
-            pinned = (
-                {h["node_id"] for h in dhits if h.get("planned")}
-                if plan is not None and plan.filtered
-                else set()
+        if dhits and leaves_books_out(query, _catalog.values()):
+            # The question is about one diarist's diary, as in the app.  With
+            # nothing found there, the books are searched as before.
+            hits = dhits
+            kgs_queried = len(_DIARY_TABLES)
+        else:
+            # Semantic-first: rank chunks by their own cosine distance (no graph-hop
+            # expansion), so a query that names a book surfaces that book on top.
+            hits, rescued = _semantic_search(
+                query,
+                k=k,
+                min_score=min_score,
+                semantic_floor=semantic_floor,
+                genre_filter=scope["genre_filter"],
+                book_filter=scope["book_filter"],
             )
-            hits = _merge_by_rank(
-                hits,
-                dhits,
-                k,
-                rrf_k=_RRF_K,
-                lexically_rescued=rescued | diary_rescued,
-                pinned=pinned,
-            )
-            kgs_queried += len(_DIARY_TABLES)
+            _enrich_catalog(hits)
+            kgs_queried = 1  # the consolidated 'gutenberg' DocKG
+            if corpus == "all":
+                # Fold in the diaries by fused *rank*, not by score.
+                #
+                # Both lists arrive ranked already, by RRF, and re-sorting the
+                # union on score discards that. It
+                # does so in the one place it hurts most: a literal BM25 match owes
+                # its rank to the lexical channel precisely because the dense
+                # channel buried it, so its cosine is low by construction. "pillar
+                # of salt" fuses the Lot's-wife verse to the top of the books at
+                # 0.59, where every diary chunk scores ~0.70; sorting the union by
+                # score does not reorder the verse, it drops it out of the top k
+                # entirely. The better the lexical channel works, the more reliably
+                # the merge threw its result away.
+                #
+                # But only a *rescued* hit needs that protection.  Merging every
+                # hit by rank made the fold a strict round-robin -- ids are
+                # disjoint, so rank 0 ties rank 0 -- and four diaries took half of
+                # every window.  Both searches report which ids BM25 rescued;
+                # those keep their fused rank and the rest compete on cosine.
+                # A plan that narrowed by date or diarist found its hits where the
+                # question's cosine could not, so they keep their rank like a rescue.
+                pinned = (
+                    {h["node_id"] for h in dhits if h.get("planned")}
+                    if plan is not None and plan.filtered
+                    else set()
+                )
+                hits = _merge_by_rank(
+                    hits,
+                    dhits,
+                    k,
+                    rrf_k=_RRF_K,
+                    lexically_rescued=rescued | diary_rescued,
+                    pinned=pinned,
+                )
+                kgs_queried += len(_DIARY_TABLES)
 
     search_ms = (time.perf_counter() - t0_search) * 1000
     print(f"[query] {len(hits)} matching results found in {search_ms:.0f}ms")

@@ -7,7 +7,12 @@ import sqlite3
 
 import pytest
 
-from gutenberg_kg.serve.diary_search import DiaryWords, hybrid_rows, named_diarist
+from gutenberg_kg.serve.diary_search import (
+    DiaryWords,
+    hybrid_rows,
+    leaves_books_out,
+    named_diarist,
+)
 
 EVELYN = {"evelyn-volume-1", "evelyn-volume-2"}
 
@@ -29,6 +34,27 @@ def test_a_named_diarist_is_a_filter_and_leaves_the_text():
 )
 def test_other_questions_are_searched_as_written(question):
     assert named_diarist(question) == (frozenset(), question)
+
+
+CATALOG = [
+    {"genre": "diaries", "author": "Samuel Pepys"},
+    {"genre": "diaries", "author": "James Boswell"},
+    {"genre": "biography", "author": "James Boswell"},
+    {"genre": "fiction", "author": "Herman Melville"},
+]
+
+
+@pytest.mark.parametrize(
+    ("question", "left_out"),
+    [
+        ("What did Pepys see of the Great Fire?", True),
+        ("What did Boswell say of Johnson's fear of death?", False),  # he wrote a book too
+        ("What did Pepys think of Evelyn?", False),
+        ("the Great Fire of London", False),
+    ],
+)
+def test_a_named_diarist_leaves_the_books_out(question, left_out):
+    assert leaves_books_out(question, CATALOG) is left_out
 
 
 class _Table:
