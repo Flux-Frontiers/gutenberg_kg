@@ -1,6 +1,6 @@
 {
   "name": "gutenkg",
-  "version": "1.50.0",
+  "version": "1.51.0",
   "description": "The Knowledge Press \u2014 universal ingestion engine for digitized text corpora",
   "author": {
     "name": "Eric G. Suchanek, PhD"

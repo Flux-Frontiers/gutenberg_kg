@@ -26,6 +26,18 @@ four **DiaryKG** temporal indices—**265 books across 20 genres** in all—bake
 | `diary` | the four historical diaries only |
 | `<genre>` | a single genre, e.g. `philosophy`, `russian-literature`, `sacred-texts` |
 
+### How the diaries are searched
+
+The worker merges two rankings of the diary passages, as the app does: one by
+meaning (embeddings) and one by matching words (BM25). The word index is built
+in memory when the worker starts, in about 0.3 seconds.
+
+A question that names one diarist, such as "What did Pepys see at the
+coronation?", searches only that writer's diaries. The name is left out of the
+search, because diarists do not write their own names. If nothing is found, the
+question is searched again as you wrote it, in all the diaries in scope. A
+question that names two diarists searches them all.
+
 ---
 
 ## Running it

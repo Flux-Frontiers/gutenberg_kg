@@ -1291,14 +1291,14 @@ files = [
 
 [[package]]
 name = "doc-kg"
-version = "0.35.0"
+version = "0.35.1"
 description = "A tool to build a semantically searchable knowledge graph from markdown and text documents"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "doc_kg-0.35.0-py3-none-any.whl", hash = "sha256:67a18c6b7966f894a296c3f6d4a8cb5e7e80ce6ce30abc91809f46d3ecc17a9b"},
-    {file = "doc_kg-0.35.0.tar.gz", hash = "sha256:78777aa9e88aea7938f4a014aa6d6dfd653249727f452af0176d040bb8a97d08"},
+    {file = "doc_kg-0.35.1-py3-none-any.whl", hash = "sha256:ae9b9d61b2a5b43c77bffe1e8e8cf3402dc319f27c9cd3d46ea818e804d9b5f0"},
+    {file = "doc_kg-0.35.1.tar.gz", hash = "sha256:9ce6beefba4648417f868c5fd7f1e939e222b6902c837892487e9fc0febf626d"},
 ]
 
 [package.dependencies]
@@ -1824,14 +1824,14 @@ all = ["coverage (>=7.10.0)", "hypothesis (>=6.141.1)", "mypy (>=1.11.2)", "pyte
 
 [[package]]
 name = "imagewright"
-version = "0.2.0"
-description = "Image generation over one HTTP contract: a client, local FLUX and SDXL servers, and an MCP tool"
+version = "0.3.0"
+description = "Image generation over one HTTP contract: a client, local FLUX, SDXL and Qwen servers, and an MCP tool"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "imagewright-0.2.0-py3-none-any.whl", hash = "sha256:47d092fe205c6b5f0aa9df082131a8637cea9ff1e02064a3db3c1441a54b1e48"},
-    {file = "imagewright-0.2.0.tar.gz", hash = "sha256:819aa8855ab2464f6757072d5d264537c2ef669b5d599312e80f0e57576b9d07"},
+    {file = "imagewright-0.3.0-py3-none-any.whl", hash = "sha256:aacc928b48f87951041babc34997cc0f121e3ad9cd07297d3e08e988bfb84be2"},
+    {file = "imagewright-0.3.0.tar.gz", hash = "sha256:839bcd66a130094e4c19654c652c563bcf7ced62e8acc1f0b79c9cb60af466c6"},
 ]
 
 [package.dependencies]
@@ -2139,20 +2139,20 @@ torch = ["torch"]
 
 [[package]]
 name = "kg-rag"
-version = "0.30.0"
+version = "0.30.1"
 description = "Orchestration layer for the KGRAG(tm) components."
 optional = true
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 markers = "extra == \"kgdeps\""
 files = [
-    {file = "kg_rag-0.30.0-py3-none-any.whl", hash = "sha256:b60fbf160c61b16548bf3a1d43713438957f344b442059d05ce0d8c062de7fec"},
-    {file = "kg_rag-0.30.0.tar.gz", hash = "sha256:22e4c3f3646dfc71a161c619a4fa3d80b77d56f27afd44a4ae2eb62403223473"},
+    {file = "kg_rag-0.30.1-py3-none-any.whl", hash = "sha256:f8fa4f275949162d84d20a5e3c91fd017e9150c3f3b4a3415b8f45da9826efc8"},
+    {file = "kg_rag-0.30.1.tar.gz", hash = "sha256:21701f0506d1b2d4b966ba9401461e4bb1c728d39f370ffbc4c533039e09dab2"},
 ]
 
 [package.dependencies]
 click = ">=8.1.0"
-kgmodule-utils = {version = ">=0.40.0", extras = ["mcp", "semantic"]}
+kgmodule-utils = {version = ">=0.41.0", extras = ["mcp", "semantic"]}
 numpy = ">=1.24.0"
 rich = ">=14.3.3,<15"
 sentence-transformers = ">=5.4.1,<6"
@@ -4901,15 +4901,15 @@ test = ["pytest (>=6,!=7.0.0,!=7.0.1)", "pytest-cov (>=3.0.0)", "pytest-qt"]
 
 [[package]]
 name = "quiltwright"
-version = "0.17.0"
+version = "0.17.1"
 description = "Holographic output for Looking Glass displays: off-axis multi-view quilts from PyVista, POV-Ray or Blender Cycles scenes"
 optional = true
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 markers = "extra == \"viz3d\" or extra == \"pov\""
 files = [
-    {file = "quiltwright-0.17.0-py3-none-any.whl", hash = "sha256:bf293333396c28d5c111f0badfdfbdaf945985b1b12d8b30f98d7e5f60d063a3"},
-    {file = "quiltwright-0.17.0.tar.gz", hash = "sha256:8560f434f49a797eac1cc080f32deeffad85e5755127f496bb4646cabce41b9f"},
+    {file = "quiltwright-0.17.1-py3-none-any.whl", hash = "sha256:99c99048955ba23e63c6312582f1ee43aed612607c6a034cd7b0d84bc392ed83"},
+    {file = "quiltwright-0.17.1.tar.gz", hash = "sha256:b3d6ca9ab228134e2a0e312f527712f71ccdbb97cd2b082b636b72022f37ed56"},
 ]
 
 [package.dependencies]
@@ -7248,4 +7248,4 @@ viz3d = ["PyQt5", "kgmodule-utils", "markdown", "param", "pyvistaqt", "quiltwrig
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "4efd781657108618e13010207b6b3eee8e6c746a8e36cd5be411b5526fe1dfb4"
+content-hash = "2213d39a5910f3a52e7e995e9f80b04176361c7c0ca2fdf696d5ccbf4405dc54"

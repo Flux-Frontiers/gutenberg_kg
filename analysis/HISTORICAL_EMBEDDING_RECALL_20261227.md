@@ -8,6 +8,14 @@ Keep BGE-small as the production embedder for now, and improve diary recall with
 
 **Correction, 2026-12-27.** The first version of this report scored Arctic-m on the structured DocKG input (`KIND`/`NAME`/`FILE` header), which costs that model about six questions at five and four at ten, and described its gain as modest. The rows are now labeled by input, and the raw-text rows were added from a second harness that reproduces the original rows to within one question (`~/daylines_test/embed_recon_20261227/recon.py` and `recon2.py`; ranks in `final_ranks.json`, log in `recon.log`).
 
+**Update, 2026-12-29: blind test result.** Keep BGE-small with keyword search. On 140 new diary questions Arctic-m and the small re-sorter (MiniLM) both did worse than BGE-small with keyword search, so the case for Arctic-m above no longer holds. The large re-sorter, bge-reranker-v2-m3, put a right answer in the top five for 108 questions against 91. It was the one model worth trying (since dropped, see below). This replaces the advice below to try the small model. See [Blind diary test](#blind-diary-test-added-2026-12-29).
+
+**Correction, 2026-12-29.** The keyword baseline in these tests is not what the worker does today: its diary search uses BGE-small alone. In the worker's own code the right day is in the top five for 66 of the 140 questions. Filtering by the diarist's name and adding keyword matching brings that to 89 with no new model, and re-sorting on top brings it to 104. The first two are being added to the worker; the re-sorter was dropped, to keep the worker and the app alike. See [The re-sorter in the real worker](#the-re-sorter-in-the-real-worker-added-2026-12-29).
+
+**Earlier the same day.** On 166 book questions Arctic-m roughly ties the shipped BGE-small, and raw text, its best diary input, gives no reliable gain there. The recommendation to keep BGE-small stands. See [Book comparison on RELiC quotations](#book-comparison-on-relic-quotations-added-2026-12-29).
+
+Re-sorting BGE-small's results with a second model helps diaries but not books: the right day is in the top five for 32 (small model) or 36 (large model) of 47 questions, against 26 with BGE-small plus keyword search. Try the small model on diaries only, on the blind question set. The diary pack has also changed since the tables in this report were made: dense BGE-small now scores 23 at five and 29 at ten, not 29 and 34. See [Re-sorting BGE-small results](#re-sorting-bge-small-results-added-2026-12-29).
+
 Do not promote any candidate solely on these results. The recommended next gate is a blind question set with independent relevance judgments, scored beside the existing 47-question regression set, comparing the current pack with (a) Arctic-m at 256 and 384 dimensions, if model conversion and on-device latency are acceptable, and (b) rescue-only lexical matching on the current encoder. A rule-based spelling list and WordNet synonyms were built and tested; neither adds anything on these questions (see Period spelling list and lexical rescue).
 
 ## Evidence from earlier work
@@ -191,7 +199,7 @@ The current Swift manifest reports 393,129 book vectors and 33,616 diary vectors
 
 The existing `BGEEmbedder.mlpackage` uses roughly 63 MiB on disk. A 109M-parameter encoder has roughly 218 MB of FP16 weights before conversion overhead and any model quantization. Reducing vector dimension reduces index storage and similarity calculation but leaves encoder weight count and query inference compute largely unchanged. The base and Arctic-m encoders took about 123 and 140 seconds respectively in this run, compared with 20 seconds for small; they overlapped briefly, so these are rough measurements rather than a controlled throughput comparison. Mobile testing is required. Changing the model requires matching document and query vectors, newly generated corpus packs, tokenizer/CLS/prefix parity, manifest checks, recalibration of cosine floors (and similarity edge thresholds where applicable), and regression across books and other installed packs. Equal dimensionality alone does not imply compatible vectors.
 
-Arctic-m carries two further costs. Its measured gain needs raw passage text, and every passage is embedded through DocKG's `_build_index_text` header today; changing that builder also changes the book vectors, and books have not been measured on raw text. It also needs the query instruction on every query path (the shared `embed_query`, the worker handler and the Core ML export); none applies one now, and without it Arctic-m scores 17/47 at ten. E5-small-v2 likewise needs its `query: ` and `passage: ` prefixes on both sides.
+Arctic-m carries two further costs. Its measured gain needs raw passage text, and every passage is embedded through DocKG's `_build_index_text` header today; changing that builder also changes the book vectors, and on books raw text gave Arctic-m no reliable gain (see Book comparison on RELiC quotations). It also needs the query instruction on every query path (the shared `embed_query`, the worker handler and the Core ML export); none applies one now, and without it Arctic-m scores 17/47 at ten. E5-small-v2 likewise needs its `query: ` and `passage: ` prefixes on both sides.
 
 The one-line-per-piece approach adds about 14,048 search rows with the existing model (5.39 MB vector payload at 384 dimensions, plus text), and the previous 35B modernization took 103 minutes for the two-line-per-piece run. The app already groups dates and can use retrieved day IDs to locate original text; each modernization line should retain a stable link to source passages and be excluded from final citation text. Cutting editorial notes independently degraded search because some contained useful modern-language terms. A combined cut-plus-lines build should evaluate both recall and source fidelity.
 
@@ -205,6 +213,95 @@ Arctic-m v1.5 was exported with the recipe in `export_embedder.py` (torch 2.7.1,
 | BGE-small, shipped package | 66 MB | 0.60 ms | 1.27 ms | 1.80 ms | 1.3 s |
 
 Times are the median of 200 single-query calls after warmup on an Apple M5 Max; the Arctic query includes its instruction prefix. Arctic-m is about 2.5 times slower per query and 3.3 times larger. Query time is unlikely to be the obstacle on an older device; the added 150 MB of app size and memory is the real cost, partly offset at 256 dimensions by about 55 MB less vector storage. The oldest supported iPad has not been measured. Script: `~/daylines_test/embed_recon_20261227/coreml_arctic.py`; the exported packages were not kept.
+
+### Book comparison on RELiC quotations (added 2026-12-29)
+
+This run tests whether the diary gain carries over to books. It uses the 2025 RELiC questions for *The Scarlet Letter*, *The Awakening* and *Frankenstein*: literary criticism with a quotation removed, where the task is to find the passage that holds the quotation. Of 182 questions, 166 map to our passages (51, 60 and 55 by book; 151 distinct quotations). That is four fewer than the 170 source matches listed in the RELiC plan below. No question contains its own quotation.
+
+The passages are the 3,087 chunks of the three books in the current bundle. Search is dense only, exhaustive and limited to the source book. A hit is any chunk that touches the quotation. "Full" questions use all the criticism on both sides of the quotation (median 221 tokens). "Short" questions use only the sentence on each side (median 72 tokens). BGE-small as shipped has the header and no query instruction. All other rows below use the instruction. Freshly embedded BGE-small vectors matched the bundle's stored vectors on a 60-passage check (cosine 1.0).
+
+| Model and input | Full top 5 | Full top 10 | Full top 50 | Short top 5 | Short top 10 | Short top 50 |
+|---|---:|---:|---:|---:|---:|---:|
+| BGE-small structured, as shipped | 23 | 32 | 63 | 27 | 38 | 69 |
+| BGE-small raw text | 22 | 34 | 64 | 26 | 35 | 74 |
+| Arctic-m v1.5 384d structured | 26 | 38 | 77 | 28 | 37 | 76 |
+| Arctic-m v1.5 256d structured | 27 | 40 | 74 | 30 | 38 | 80 |
+| Arctic-m v1.5 384d raw text | 23 | 36 | 60 | 20 | 26 | 69 |
+| Arctic-m v1.5 256d raw text | 26 | 32 | 60 | 20 | 33 | 73 |
+| BGE-large structured | 31 | 40 | 83 | 29 | 41 | 87 |
+| BGE-large raw text | 26 | 34 | 75 | 33 | 42 | 84 |
+
+- **Arctic-m roughly ties the shipped model on books.** Its best row, 256 dimensions structured, gains 19 and loses 11 at ten on full questions (+4.8 points, 95% interval -1.3 to +11.4, McNemar p = 0.20). On short questions it gains 16 and loses 16.
+- **The best input differs between books and diaries.** Raw text gave Arctic-m its diary gain. On books, compared with the shipped model at ten, raw-text Arctic-m scores 32 vs 32 (256 dimensions) and 36 vs 32 (384) on full questions, and 33 vs 38 and 26 vs 38 on short ones. Adopting Arctic-m would mean raw text for diaries and the header for books.
+- **BGE-large is a quality ceiling, not an app candidate.** Its structured top-50 lead is statistically reliable (McNemar p = 0.002 full, 0.003 short). Its top-ten lead is not.
+
+These results give no book-side reason to change the encoder. They do not include the lexical channel, the whole-library scope or int8 vectors, and the questions are literary criticism, not reader questions. This run covers part of steps 2 and 4 of the RELiC plan below. The script, per-question ranks, full tables and question file (SHA-256 `b95ae8f4...`) are in `~/daylines_test/books_bakeoff_20261229/`.
+
+### Re-sorting BGE-small results (added 2026-12-29)
+
+This run tests whether a cross-encoder, a second model that reads the question and a passage together, can put the right passage higher without changing the index. It takes BGE-small's top 50 and the top 50 from keyword search (BM25), pools them, and re-sorts the pool on raw passage text. The baseline is the same two lists merged by RRF (k=60). It is not the worker's diary search, which has no keyword matching (see The re-sorter in the real worker).
+
+**The diary baseline has changed.** The diary pack of 2026-12-29 leaves the editor's notes out of search and has 32,681 searchable passages, against 33,616 in the pack used for the tables above. Dense BGE-small now scores 23 at five and 29 at ten on the 47 questions, down from 29 and 34, because some of the old hits were the editor's notes. The shipped vectors give the same 23 and 29. Arctic-m 256d int8 on raw text scores 29 and 35 on this pack. Do not compare the diary rows below with the earlier tables.
+
+| Method | Diary top 5 (of 47) | Diary top 10 | Books full top 5 (of 166) | Books full top 10 | Books short top 5 | Books short top 10 |
+|---|---:|---:|---:|---:|---:|---:|
+| BGE-small dense only | 23 | 29 | 24 | 32 | 28 | 38 |
+| Dense + keyword RRF (baseline) | 26 | 32 | 29 | 44 | 35 | 43 |
+| Re-sorted by ms-marco-MiniLM-L-6-v2 (23M) | 32 | 36 | 10 | 13 | 22 | 29 |
+| Re-sorted by bge-reranker-base | 17 | 27 | 9 | 16 | 26 | 37 |
+| Re-sorted by bge-reranker-v2-m3 (568M) | 36 | 38 | 30 | 43 | 39 | 48 |
+
+- **Diaries improve.** Against the baseline at five, bge-reranker-v2-m3 gains 11 and loses 1 (McNemar p = 0.006), and MiniLM gains 7 and loses 1 (p = 0.07). The top-ten gains are not statistically reliable (p = 0.07 and 0.29).
+- **Books do not.** bge-reranker-v2-m3 roughly ties the baseline. MiniLM is reliably worse on both question lengths, and bge-reranker-base on full questions.
+- **Keyword candidates matter.** The right day is in the dense top 50 for 35 of 47 diary questions, and in the pooled set for 40. That is the ceiling for re-sorting. Re-sorting the dense list alone gives bge-reranker-v2-m3 29 at five and 31 at ten.
+- **Cost.** On this Mac's GPU, a diary question with about 93 candidates takes a median 38 ms with MiniLM and 434 ms with bge-reranker-v2-m3. Neither has been converted to Core ML or timed on an iPad.
+
+A re-sorter keeps the design constraint on the index: it writes no text and needs no rebuild. It does add a second fixed model at query time. These 47 questions have been used throughout development, so the gain needed a blind check. MiniLM failed it and bge-reranker-v2-m3 held up (see Blind diary test). bge-reranker-v2-m3 looks practical only on the server. Scripts, scores and candidates are in `~/daylines_test/rerank_20261229/`.
+
+### Blind diary test (added 2026-12-29)
+
+This run repeats the diary comparison on new questions. A script drew 140 diary days at random (80 Pepys, 40 Evelyn, 20 Boswell; seed 20261229), skipping every day used in the 47- and 50-question sets. Four AI agents each wrote questions for a quarter of the days, in modern wording, from the diary text alone. They were not told about the models, the purpose or any search result. The questions are test data only and are not indexed. The rules, the main comparison and the pass mark for MiniLM were fixed before any question was written, and the questions were locked before any method ran.
+
+All methods search the 2026-12-29 pack within one diarist. "Keyword" means merging with the top 50 BM25 results by RRF. The baseline is again BGE-small plus keyword search, not the worker's diary search, which has no keyword matching. The source-day score counts any passage of the day the question was written from. The judged score also accepts a passage from another day that answers the question. Three AI judges read the top five of every method without being told which method found what, and accepted 10 such passages.
+
+| Method | Source day top 5 (of 140) | Source day top 10 | Judged top 5 | Judged top 10 | Judged top 5 gained / lost vs baseline |
+|---|---:|---:|---:|---:|---|
+| BGE-small + keyword (baseline) | 87 | 104 | 91 | 106 | - |
+| BGE-small dense only | 71 | 86 | 73 | 88 | 9 / 27 (p = 0.004) |
+| Baseline re-sorted by MiniLM | 83 | 93 | 84 | 94 | 11 / 18 (p = 0.26) |
+| Baseline re-sorted by bge-reranker-v2-m3 | 107 | 110 | 108 | 111 | 23 / 6 (p = 0.002) |
+| Arctic-m 256d int8 raw text, dense only | 69 | 76 | 70 | 78 | 8 / 29 (p < 0.001) |
+| Arctic-m 256d int8 raw text + keyword | 74 | 94 | 78 | 97 | 7 / 20 (p = 0.02) |
+| Arctic-m + keyword, re-sorted by MiniLM | 77 | 91 | 79 | 93 | 9 / 21 (p = 0.04) |
+
+- **MiniLM fails.** The pass mark was at least 5 points better at five on both scores, with p < 0.05 on the source day. It scored lower than the baseline on both. Its gain on the 47 questions did not repeat.
+- **Arctic-m fails.** With keyword search it finds fewer right days in the top five than BGE-small does. Its dense-only lead on the 47 questions did not repeat either (70 against 73).
+- **bge-reranker-v2-m3 holds up.** It gains 12 points at five on the judged score, and no diarist does worse. It was a secondary comparison with no pass mark set in advance. Its top-ten gain is not statistically reliable (p = 0.33).
+- **Keyword search matters.** Without it, BGE-small drops from 91 to 73 at five.
+
+Limits: AI agents wrote and judged the questions, and wrote them while looking at the answer, which may favor keyword matching. Real readers' questions may differ. Rules, questions, marks and scripts are in `~/daylines_test/blind_20261229/`.
+
+### The re-sorter in the real worker (added 2026-12-29)
+
+This run sends the same 140 blind questions through the worker's own `handler()`, on a copy of the 2026-12-29 bundle, with `corpus` set to `diary` and 12 results. It corrects an assumption in the two sections above: **the worker's diary search has no keyword matching.** It ranks by BGE-small similarity alone, across all four diaries, so the RRF baseline above is better than what the worker does today.
+
+The variants replace only the diary search function, inside the test. "Name filter" limits the search to the diarist named in the question, using the worker's existing `diarist_slugs`; 124 of the 140 questions name one. "Keyword" adds BM25 from the `nodes_fts` index already present in each diary graph, merged by RRF. Each channel supplies 50 candidates. A hit is any passage of the source day.
+
+| Worker diary search | Top 5 (of 140) | Top 8 | Top 12 | Top 5 gained / lost vs today | Median search time |
+|---|---:|---:|---:|---|---:|
+| As it is today | 66 | 77 | 82 | - | 32 ms |
+| + bge-reranker-v2-m3 | 90 | 95 | 99 | 29 / 5 (p < 0.001) | 213 ms |
+| + name filter | 72 | 82 | 86 | 6 / 0 (p = 0.03) | 24 ms |
+| + name filter + keyword | 89 | 101 | 105 | 32 / 9 (p < 0.001) | 76 ms |
+| + name filter + keyword + bge-reranker-v2-m3 | 104 | 107 | 110 | 40 / 2 (p < 0.001) | 456 ms |
+
+- **The name filter and keyword matching come first.** Together they take the top five from 66 to 89 with no new model and no index rebuild, about what the re-sorter gives alone (90).
+- **The re-sorter still adds to that.** On top of both, it gains 22 and loses 7 at five (p = 0.008).
+- **The re-sorter needs Metal.** These times are from the worker code running directly on this Mac, on the GPU. The worker normally runs in a Linux container, which cannot reach Metal. One route is for the container to call a re-sort endpoint on the host. oMLX has one (`/v1/rerank`). Run through it, the last row scores the same (104, 107 and 110) at a median 639 ms, and the second row the same at 300 ms.
+
+Limits: search only. When a written answer is requested, the answer model also plans the diary search and picks entries. That path was not tested, so these gains may be smaller there. The run was not in the protocol fixed for the blind test, and it reuses the same questions. Script and ranks: `worker_test.py` and `worker_ranks.json` in `~/daylines_test/blind_20261229/`.
+
+**Decision (EGS, 2026-12-29): no re-sorting.** Most readers use the app, which already has the name filter and keyword matching. The re-sorter is 2.3 GB, too large to ship in the app, and using it only in the worker would make the two give different answers. The worker instead gets the app's diary search. It differs from the test's variant: the diarist's name is taken out of the words, each channel supplies three times the number of results asked for, and one word index covers all the diaries. On the 140 blind questions it scores 86 at five, 101 at eight and 108 at twelve, with a median search time of 62 ms. Its top 12 share 96% of their passages with a search of the app's diary pack by the exporter's Python copy of the app's search. The keyword matches agree on 139 of 140 questions; most of the difference is likely the pack's int8 vectors.
 
 ## Decision criteria
 

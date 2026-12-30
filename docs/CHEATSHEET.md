@@ -316,6 +316,10 @@ counts, `entries.audit.tsv`) and that its chunks keep every entry's text.
 a right passage in the top 10. See
 [On-device corpus packs](ON_DEVICE.md) for how a question is scored.
 
+The worker searches the diaries by meaning and by matching words, as the app
+does. Name one diarist in a question to search only that writer's diaries
+([details](CHAT_UI.md#how-the-diaries-are-searched)).
+
 Editors' notes in the diaries are shown to the reader and not searched. To
 search them too, rebuild the diaries, the bundle and the packs:
 
@@ -909,7 +913,6 @@ gutenberg_kg/
 │   └── ingestion-pipeline.md               # Ingestion pipeline internals
 ├── reports/
 │   └── ingest_YYYY-MM-DD_HHMMSS.md         # Auto-saved ingest reports
-├── .mcp.json                               # MCP server config (gutenkg mcp)
 ├── pyproject.toml                          # Package config + script entry points
 └── .gitignore
 ```
