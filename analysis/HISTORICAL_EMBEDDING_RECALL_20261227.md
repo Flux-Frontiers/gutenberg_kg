@@ -8,11 +8,13 @@ Keep BGE-small as the production embedder for now, and improve diary recall with
 
 **Correction, 2026-12-27.** The first version of this report scored Arctic-m on the structured DocKG input (`KIND`/`NAME`/`FILE` header), which costs that model about six questions at five and four at ten, and described its gain as modest. The rows are now labeled by input, and the raw-text rows were added from a second harness that reproduces the original rows to within one question (`~/daylines_test/embed_recon_20261227/recon.py` and `recon2.py`; ranks in `final_ranks.json`, log in `recon.log`).
 
-**Update, 2026-12-29: blind test result.** Keep BGE-small with keyword search. On 140 new diary questions Arctic-m and the small re-sorter (MiniLM) both did worse than a rebuild of the current method, so the case for Arctic-m above no longer holds. The large re-sorter, bge-reranker-v2-m3, put a right answer in the top five for 108 questions against 91. It is the one candidate worth trying, on the server and for diaries only. This replaces the advice below to try the small model. See [Blind diary test](#blind-diary-test-added-2026-12-29).
+**Update, 2026-12-29: blind test result.** Keep BGE-small with keyword search. On 140 new diary questions Arctic-m and the small re-sorter (MiniLM) both did worse than BGE-small with keyword search, so the case for Arctic-m above no longer holds. The large re-sorter, bge-reranker-v2-m3, put a right answer in the top five for 108 questions against 91. It is the one model worth trying, on the server and for diaries only. This replaces the advice below to try the small model. See [Blind diary test](#blind-diary-test-added-2026-12-29).
+
+**Correction, 2026-12-29.** The keyword baseline in these tests is not what the worker does today: its diary search uses BGE-small alone. In the worker's own code the right day is in the top five for 66 of the 140 questions. Filtering by the diarist's name and adding keyword matching brings that to 89 with no new model, and re-sorting on top brings it to 104. Do the first two before the re-sorter. See [The re-sorter in the real worker](#the-re-sorter-in-the-real-worker-added-2026-12-29).
 
 **Earlier the same day.** On 166 book questions Arctic-m roughly ties the shipped BGE-small, and raw text, its best diary input, gives no reliable gain there. The recommendation to keep BGE-small stands. See [Book comparison on RELiC quotations](#book-comparison-on-relic-quotations-added-2026-12-29).
 
-Re-sorting BGE-small's results with a second model helps diaries but not books: the right day is in the top five for 32 (small model) or 36 (large model) of 47 questions, against 26 with a rebuild of the current method. Try the small model on diaries only, on the blind question set. The diary pack has also changed since the tables in this report were made: dense BGE-small now scores 23 at five and 29 at ten, not 29 and 34. See [Re-sorting BGE-small results](#re-sorting-bge-small-results-added-2026-12-29).
+Re-sorting BGE-small's results with a second model helps diaries but not books: the right day is in the top five for 32 (small model) or 36 (large model) of 47 questions, against 26 with BGE-small plus keyword search. Try the small model on diaries only, on the blind question set. The diary pack has also changed since the tables in this report were made: dense BGE-small now scores 23 at five and 29 at ten, not 29 and 34. See [Re-sorting BGE-small results](#re-sorting-bge-small-results-added-2026-12-29).
 
 Do not promote any candidate solely on these results. The recommended next gate is a blind question set with independent relevance judgments, scored beside the existing 47-question regression set, comparing the current pack with (a) Arctic-m at 256 and 384 dimensions, if model conversion and on-device latency are acceptable, and (b) rescue-only lexical matching on the current encoder. A rule-based spelling list and WordNet synonyms were built and tested; neither adds anything on these questions (see Period spelling list and lexical rescue).
 
@@ -237,7 +239,7 @@ These results give no book-side reason to change the encoder. They do not includ
 
 ### Re-sorting BGE-small results (added 2026-12-29)
 
-This run tests whether a cross-encoder, a second model that reads the question and a passage together, can put the right passage higher without changing the index. It takes BGE-small's top 50 and the top 50 from keyword search (BM25), pools them, and re-sorts the pool on raw passage text. The baseline is the same two lists merged by RRF (k=60), a rebuild of the current search method, not the worker or app code itself.
+This run tests whether a cross-encoder, a second model that reads the question and a passage together, can put the right passage higher without changing the index. It takes BGE-small's top 50 and the top 50 from keyword search (BM25), pools them, and re-sorts the pool on raw passage text. The baseline is the same two lists merged by RRF (k=60). It is not the worker's diary search, which has no keyword matching (see The re-sorter in the real worker).
 
 **The diary baseline has changed.** The diary pack of 2026-12-29 leaves the editor's notes out of search and has 32,681 searchable passages, against 33,616 in the pack used for the tables above. Dense BGE-small now scores 23 at five and 29 at ten on the 47 questions, down from 29 and 34, because some of the old hits were the editor's notes. The shipped vectors give the same 23 and 29. Arctic-m 256d int8 on raw text scores 29 and 35 on this pack. Do not compare the diary rows below with the earlier tables.
 
@@ -260,7 +262,7 @@ A re-sorter keeps the design constraint on the index: it writes no text and need
 
 This run repeats the diary comparison on new questions. A script drew 140 diary days at random (80 Pepys, 40 Evelyn, 20 Boswell; seed 20261229), skipping every day used in the 47- and 50-question sets. Four AI agents each wrote questions for a quarter of the days, in modern wording, from the diary text alone. They were not told about the models, the purpose or any search result. The questions are test data only and are not indexed. The rules, the main comparison and the pass mark for MiniLM were fixed before any question was written, and the questions were locked before any method ran.
 
-All methods search the 2026-12-29 pack within one diarist. "Keyword" means merging with the top 50 BM25 results by RRF. The baseline is again a rebuild of the current search, not the worker or app code. The source-day score counts any passage of the day the question was written from. The judged score also accepts a passage from another day that answers the question. Three AI judges read the top five of every method without being told which method found what, and accepted 10 such passages.
+All methods search the 2026-12-29 pack within one diarist. "Keyword" means merging with the top 50 BM25 results by RRF. The baseline is again BGE-small plus keyword search, not the worker's diary search, which has no keyword matching. The source-day score counts any passage of the day the question was written from. The judged score also accepts a passage from another day that answers the question. Three AI judges read the top five of every method without being told which method found what, and accepted 10 such passages.
 
 | Method | Source day top 5 (of 140) | Source day top 10 | Judged top 5 | Judged top 10 | Judged top 5 gained / lost vs baseline |
 |---|---:|---:|---:|---:|---|
@@ -278,6 +280,26 @@ All methods search the 2026-12-29 pack within one diarist. "Keyword" means mergi
 - **Keyword search matters.** Without it, BGE-small drops from 91 to 73 at five.
 
 Limits: AI agents wrote and judged the questions, and wrote them while looking at the answer, which may favor keyword matching. Real readers' questions may differ. Rules, questions, marks and scripts are in `~/daylines_test/blind_20261229/`.
+
+### The re-sorter in the real worker (added 2026-12-29)
+
+This run sends the same 140 blind questions through the worker's own `handler()`, on a copy of the 2026-12-29 bundle, with `corpus` set to `diary` and 12 results. It corrects an assumption in the two sections above: **the worker's diary search has no keyword matching.** It ranks by BGE-small similarity alone, across all four diaries, so the RRF baseline above is better than what the worker does today.
+
+The variants replace only the diary search function, inside the test. "Name filter" limits the search to the diarist named in the question, using the worker's existing `diarist_slugs`; 124 of the 140 questions name one. "Keyword" adds BM25 from the `nodes_fts` index already present in each diary graph, merged by RRF. Each channel supplies 50 candidates. A hit is any passage of the source day.
+
+| Worker diary search | Top 5 (of 140) | Top 8 | Top 12 | Top 5 gained / lost vs today | Median search time |
+|---|---:|---:|---:|---|---:|
+| As it is today | 66 | 77 | 82 | - | 32 ms |
+| + bge-reranker-v2-m3 | 90 | 95 | 99 | 29 / 5 (p < 0.001) | 213 ms |
+| + name filter | 72 | 82 | 86 | 6 / 0 (p = 0.03) | 24 ms |
+| + name filter + keyword | 89 | 101 | 105 | 32 / 9 (p < 0.001) | 76 ms |
+| + name filter + keyword + bge-reranker-v2-m3 | 104 | 107 | 110 | 40 / 2 (p < 0.001) | 456 ms |
+
+- **The name filter and keyword matching come first.** Together they take the top five from 66 to 89 with no new model and no index rebuild, about what the re-sorter gives alone (90).
+- **The re-sorter still adds to that.** On top of both, it gains 22 and loses 7 at five (p = 0.008).
+- **The re-sorter needs Metal.** These times are from the worker code running directly on this Mac, on the GPU. The worker normally runs in a Linux container, which cannot reach Metal. One route is for the container to call a re-sort endpoint on the host. oMLX has one (`/v1/rerank`), but its speed and scores have not been measured.
+
+Limits: search only. When a written answer is requested, the answer model also plans the diary search and picks entries. That path was not tested, so these gains may be smaller there. The run was not in the protocol fixed for the blind test, and it reuses the same questions. Script and ranks: `worker_test.py` and `worker_ranks.json` in `~/daylines_test/blind_20261229/`.
 
 ## Decision criteria
 
