@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from pathlib import Path
 
 from gutenberg_kg.diary_meta import DIARY_META
@@ -43,6 +43,22 @@ def named_diarist(question: str) -> tuple[frozenset[str], str]:
     if not any(c.isalpha() for c in rest):
         return frozenset(), question
     return frozenset(s for s, meta in DIARY_META.items() if meta["author"] == author), rest
+
+
+def leaves_books_out(question: str, catalog: Iterable[Mapping]) -> bool:
+    """Whether a whole-library question belongs to one diarist's diary alone.
+
+    It does when it names one diarist and no book is by that writer.  Boswell
+    also wrote the *Life of Johnson*, so a question about him keeps the books.
+
+    :param question: The reader's question.
+    :param catalog: ``catalog.json`` entries, diaries included.
+    :returns: ``True`` when the books should not be searched.
+    """
+    authors = {DIARY_META[slug]["author"] for slug in named_diarist(question)[0]}
+    return bool(authors) and not any(
+        meta.get("author") in authors for meta in catalog if meta.get("genre") != "diaries"
+    )
 
 
 class DiaryWords:

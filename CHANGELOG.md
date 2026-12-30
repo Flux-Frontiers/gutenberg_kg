@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- In the whole library, a question that names one diarist no longer searches
+  the books, as in the app. The books stay in when the library has one by that
+  writer (Boswell) or the diaries have nothing. On 140 blind questions the right
+  day is in the top five for 80, from 75, and in the top 12 for 102, from 94.
+  These searches take about 60 ms, from about 1.1 s.
+
 ## [1.51.0] - 2026-12-30
 
 ### Changed

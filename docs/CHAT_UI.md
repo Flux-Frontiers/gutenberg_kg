@@ -38,6 +38,11 @@ search, because diarists do not write their own names. If nothing is found, the
 question is searched again as you wrote it, in all the diaries in scope. A
 question that names two diarists searches them all.
 
+In the whole library (`all`), a question that names one diarist also leaves the
+books out, as the app does. A question that names Boswell keeps them, because
+the library has his *Life of Samuel Johnson* too. If the diaries have nothing,
+the books are searched.
+
 ---
 
 ## Running it
