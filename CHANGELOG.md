@@ -10,6 +10,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- The worker searches the diaries the way the app does. A question that names
+  one diarist searches only that writer's diaries, without the name, and
+  keyword matches (BM25) are merged with the embedding matches. Before, the
+  worker's diary search used embeddings alone. On 140 blind questions the
+  right day is in the top five for 86, from 66, and in the top 12 for 108,
+  from 82. The word index is built in memory at startup, in about 0.3 s; no
+  rebuild is needed.
 - The diary planner is the shared one, `kg_utils.retrieval.diary_plan`. The
   worker keeps its prompts and the names that pick a diary. Plans and picks
   are unchanged. The kgmodule-utils floor is 0.41.0.

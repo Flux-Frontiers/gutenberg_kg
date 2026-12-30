@@ -94,6 +94,8 @@ from gutenberg_kg.serve.cors import CORS_ENV, cors_origins
 from gutenberg_kg.serve.diary_browse import diary_chapter as _diary_chapter
 from gutenberg_kg.serve.diary_browse import diary_chapters as _diary_chapters
 from gutenberg_kg.serve.diary_plan import pick_diary_entries, plan_diary_query
+from gutenberg_kg.serve.diary_search import DIARY_WHERE as _DIARY_WHERE
+from gutenberg_kg.serve.diary_search import DiaryWords, hybrid_rows, named_diarist
 from gutenberg_kg.serve.fusion import merge_by_rank as _merge_by_rank
 from gutenberg_kg.serve.image_backends import image_backends, image_synth_for_backend
 from gutenberg_kg.serve.moot_ops import MOOT_OPS, MootSessions, authorized
@@ -387,6 +389,10 @@ _load_catalog()
 print("[startup] loading embedder ...")
 _embedder = _make_embedder()
 
+print("[startup] indexing diary words ...")
+_diary_words = DiaryWords({slug: _KG_SQLITE[slug] for slug in _DIARY_TABLES})
+print(f"[startup] diary word index: {len(_diary_words)} passages")
+
 print("[startup] opening DocKG vector table ...")
 _open_dockg_table()
 
@@ -637,17 +643,19 @@ def _semantic_search_diaries(
     slug: str | None = None,
     plan: DiaryPlan | None = None,
     pick=None,
-) -> list[dict]:
-    """Pure cosine search across the DiaryKG vector tables, merged by score.
+) -> tuple[list[dict], set[str]]:
+    """Cosine and BM25 search across the diaries, fused by rank like the books.
 
-    Gives diaries the same true-cosine scoring as the books, so a unified
-    (``all``) query ranks both corpora on one comparable scale instead of letting
-    the diaries' graph-expanded plateau scores dominate.
+    The same search the app does (:mod:`~gutenberg_kg.serve.diary_search`).  A
+    question that names one diarist searches only that writer's diaries, without
+    the name; if that finds nothing, it is searched as written.  Each hit's
+    ``score`` is its cosine, so a unified (``all``) query ranks both corpora on
+    one scale.
 
     :param query: Natural-language query string.
     :param k: Number of hits to return across all diaries.
     :param min_score: Drop hits whose cosine similarity is below this.
-    :param semantic_floor: If the best hit is below this, discard the whole set.
+    :param semantic_floor: If the best cosine is below this, discard the whole set.
     :param slug: Search only this diary's table (a ``DIARY_META`` slug); ``None``
         searches them all. A slug with no open table returns no hits.
     :param plan: The answer model's plan (:mod:`~gutenberg_kg.serve.diary_plan`).
@@ -657,25 +665,31 @@ def _semantic_search_diaries(
     :param pick: Chooses the entries that answer from those the plan found
         (:func:`_planned_diary_search`); ``None`` to use the plan's dates as a
         filter.
-    :returns: Hit dictionaries ranked best-first across all diary KGs.
+    :returns: Hit dictionaries ranked best-first across all diary KGs, and the
+        node IDs among them that BM25 found outside the dense top ``k``.
     """
     tables = _DIARY_TABLES
     if slug is not None:
         tables = {slug: _DIARY_TABLES[slug]} if slug in _DIARY_TABLES else {}
     if not tables:
-        return []
-    qvec = _embedder.embed_texts([query])[0]
-    where = "kind IN ('chunk', 'section')"
+        return [], set()
+    named, words = named_diarist(query)
+    searches = [(query, tables)]
+    if mine := {s: t for s, t in tables.items() if s in named}:
+        searches.insert(0, (words, mine))
     hits: list[dict] = []
-    for name, table in tables.items():
-        rows = _table_search(table, qvec, where, k)
-        hits.extend(_rows_to_hits(rows, name, "KGKind.DIARY", min_score))
-    hits.sort(key=lambda h: h["score"], reverse=True)
-    hits = hits[:k]
+    rescued: set[str] = set()
+    for text, within in searches:
+        qvec = _embedder.embed_texts([text])[0]
+        rows, rescued = hybrid_rows(text, qvec, within, _diary_words, k, semantic_floor)
+        for name, row in rows:
+            hits.extend(_rows_to_hits([row], name, "KGKind.DIARY", min_score))
+        if hits:
+            break
     # The floor judges whether the diaries answer the question at all, so it
     # reads the plain search; a plan cannot make an irrelevant corpus relevant.
-    if semantic_floor > 0.0 and hits and hits[0]["score"] < semantic_floor:
-        return []
+    if semantic_floor > 0.0 and not hits:
+        return [], set()
     if plan is not None and (plan.queries or plan.filtered):
         if slug is None and plan.slugs:
             tables = {s: t for s, t in tables.items() if s in plan.slugs}
@@ -684,7 +698,7 @@ def _semantic_search_diaries(
             seen = {h["node_id"] for h in planned}
             hits = (planned + [h for h in hits if h["node_id"] not in seen])[:k]
     _attach_diary_fields(hits)  # clean text + timestamp from each diary's SQLite
-    return hits
+    return hits, rescued & {h["node_id"] for h in hits}
 
 
 def _diary_ids_in_range(slug: str, date_from, date_to) -> list[str]:
@@ -715,9 +729,6 @@ def _diary_ids_in_range(slug: str, date_from, date_to) -> list[str]:
 def _id_list_sql(ids) -> str:
     """Quote node ids, taken from our own graphs, for an ``id IN (...)`` clause."""
     return ", ".join("'" + i.replace("'", "''") + "'" for i in ids)
-
-
-_DIARY_WHERE = "kind IN ('chunk', 'section')"
 
 
 def _fused_diary_hits(
@@ -1204,7 +1215,7 @@ def handler(job: dict) -> dict:
 
     if scope["diary_slug"]:
         # One diary, searched in its own DiaryKG table.
-        hits = _semantic_search_diaries(
+        hits, _ = _semantic_search_diaries(
             query,
             k=k,
             min_score=min_score,
@@ -1217,7 +1228,7 @@ def handler(job: dict) -> dict:
         kgs_queried = 1
     elif corpus == "diary":
         # Diaries only — semantic-first across the DiaryKG vector tables.
-        hits = _semantic_search_diaries(
+        hits, _ = _semantic_search_diaries(
             query,
             k=k,
             min_score=min_score,
@@ -1243,8 +1254,8 @@ def handler(job: dict) -> dict:
         if corpus == "all":
             # Fold in the diaries by fused *rank*, not by score.
             #
-            # Both lists arrive ranked already -- the books by RRF, the diaries
-            # by cosine -- and re-sorting the union on score discards that. It
+            # Both lists arrive ranked already, by RRF, and re-sorting the
+            # union on score discards that. It
             # does so in the one place it hurts most: a literal BM25 match owes
             # its rank to the lexical channel precisely because the dense
             # channel buried it, so its cosine is low by construction. "pillar
@@ -1257,9 +1268,9 @@ def handler(job: dict) -> dict:
             # But only a *rescued* hit needs that protection.  Merging every
             # hit by rank made the fold a strict round-robin -- ids are
             # disjoint, so rank 0 ties rank 0 -- and four diaries took half of
-            # every window.  `_semantic_search` reports which ids BM25 rescued;
+            # every window.  Both searches report which ids BM25 rescued;
             # those keep their fused rank and the rest compete on cosine.
-            dhits = _semantic_search_diaries(
+            dhits, diary_rescued = _semantic_search_diaries(
                 query,
                 k=k,
                 min_score=min_score,
@@ -1276,7 +1287,12 @@ def handler(job: dict) -> dict:
                 else set()
             )
             hits = _merge_by_rank(
-                hits, dhits, k, rrf_k=_RRF_K, lexically_rescued=rescued, pinned=pinned
+                hits,
+                dhits,
+                k,
+                rrf_k=_RRF_K,
+                lexically_rescued=rescued | diary_rescued,
+                pinned=pinned,
             )
             kgs_queried += len(_DIARY_TABLES)
 

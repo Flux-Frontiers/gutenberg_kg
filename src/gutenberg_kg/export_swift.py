@@ -80,7 +80,7 @@ import json
 import math
 import sqlite3
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Hashable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -1810,7 +1810,7 @@ def search_pack(
     )[0]
 
 
-def rrf_fuse(dense_ids: Sequence[str], lexical_ids: Sequence[str], k: int) -> list[str]:
+def rrf_fuse[Id: Hashable](dense_ids: Sequence[Id], lexical_ids: Sequence[Id], k: int) -> list[Id]:
     """Blend two rank lists with reciprocal rank fusion.
 
     Byte-for-byte the arithmetic in ``handler._rrf_fuse``, at the same
@@ -1822,7 +1822,7 @@ def rrf_fuse(dense_ids: Sequence[str], lexical_ids: Sequence[str], k: int) -> li
     :param k: How many fused ids to return.
     :returns: Fused ids, best-first.
     """
-    scores: dict[str, float] = {}
+    scores: dict[Id, float] = {}
     # Lexical first, so a cross-channel tie goes to the exact match.
     for rank, node_id in enumerate(lexical_ids):
         scores[node_id] = scores.get(node_id, 0.0) + 1.0 / (RRF_K + rank)
