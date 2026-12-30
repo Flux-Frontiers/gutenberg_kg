@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.51.0] - 2026-12-30
+
 ### Changed
 
 - The worker searches the diaries the way the app does. A question that names
@@ -22,6 +24,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   are unchanged. The kgmodule-utils floor is 0.41.0.
 - A full `build-corpus` no longer deletes `vectors.sqlite` first.
   kgmodule-utils 0.41.0 shrinks the file when it wipes it.
+- The worker image, the lock and the minimum versions move to kg-rag 0.30.1 and
+  doc-kg 0.35.1. doc-kg 0.35.1 indexes text without verse numbers in a verse
+  document. On this library that is five more passages, all in *The Apocrypha*,
+  and they appear at the next `make build-corpus`.
+- The lock carries imagewright 0.3.0 and quiltwright 0.17.1.
 
 ## [1.50.0] - 2026-12-29
 
