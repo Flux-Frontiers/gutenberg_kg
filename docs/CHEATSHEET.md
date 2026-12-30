@@ -909,7 +909,6 @@ gutenberg_kg/
 │   └── ingestion-pipeline.md               # Ingestion pipeline internals
 ├── reports/
 │   └── ingest_YYYY-MM-DD_HHMMSS.md         # Auto-saved ingest reports
-├── .mcp.json                               # MCP server config (gutenkg mcp)
 ├── pyproject.toml                          # Package config + script entry points
 └── .gitignore
 ```
