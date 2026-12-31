@@ -110,11 +110,15 @@ def vlm_rewrite(
     # Imported here, not at module level, so importing this module stays cheap.
     from kg_utils.synthesis import text_synthesizer_from_env
 
+    from gutenberg_kg.synthesis_prompts import IMAGE_REWRITE_SYSTEM, image_rewrite_input
+
     mdl = (
         model or os.environ.get("SYNTH_MODEL") or os.environ.get("VLLM_MODEL") or _DEFAULT_VLM_MODEL
     )
     try:
-        return text_synthesizer_from_env().rewrite_for_image(corpus_text, model=mdl)
+        return text_synthesizer_from_env().rewrite_for_image(
+            image_rewrite_input(corpus_text), model=mdl, system=IMAGE_REWRITE_SYSTEM
+        )
     except Exception as exc:  # noqa: BLE001
         return corpus_text, str(exc)
 

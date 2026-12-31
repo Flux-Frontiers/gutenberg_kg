@@ -109,7 +109,7 @@ from gutenberg_kg.serve.scope import keep_in_scope as _keep_in_scope
 from gutenberg_kg.serve.scope import resolve_corpus as _resolve_corpus
 from gutenberg_kg.serve.scope import scope_prefix as _scope_prefix
 from gutenberg_kg.serve.synth_status import empty_synthesis_error
-from gutenberg_kg.synthesis_prompts import system_prompt
+from gutenberg_kg.synthesis_prompts import IMAGE_REWRITE_SYSTEM, image_rewrite_input, system_prompt
 from gutenberg_kg.vector_store import resolve_vectors_path
 
 # ---------------------------------------------------------------------------
@@ -1156,6 +1156,12 @@ def handler(job: dict) -> dict:
     if HANDLER_SECRET and inp.get("secret") != HANDLER_SECRET:
         return {"error": "unauthorized"}
 
+    if inp.get("op") == "rewrite":
+        inp = {
+            **inp,
+            "text": image_rewrite_input(inp.get("text") or ""),
+            "system": (inp.get("system") or "").strip() or IMAGE_REWRITE_SYSTEM,
+        }
     aux_result = handle_aux_ops(inp, _synth_for_backend, _image_for_backend)
     if aux_result is not None:
         return aux_result

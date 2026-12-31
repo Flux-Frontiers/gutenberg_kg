@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- Picture prompts written from a passage no longer describe Muhammad. A passage
+  that names him gets an empty scene: the place and the objects, with nobody in
+  it. This covers `gutenkg imagine`, the MCP tools and the worker's `rewrite`,
+  which the app uses.
 - In the whole library, a question that names one diarist no longer searches
   the books, as in the app. The books stay in when the library has one by that
   writer (Boswell) or the diaries have nothing. On 140 blind questions the right

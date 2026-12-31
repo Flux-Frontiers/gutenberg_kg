@@ -23,14 +23,54 @@ compares the two texts and fails on any drift.
 
 from __future__ import annotations
 
+import re
+
 from kg_utils.synthesis._text import _IMAGE_REWRITE_SYSTEM, _RAG_SYSTEM
 
 #: The original contract, written for the worker's server-class model.
 #: Mirrored verbatim in Swift as ``SynthesisPrompt.ragInstructions``.
 RAG_SYSTEM: str = _RAG_SYSTEM
 
-#: Prose to image prompt. Mirrored as ``SynthesisPrompt.imageRewriteInstructions``.
-IMAGE_REWRITE_SYSTEM: str = _IMAGE_REWRITE_SYSTEM
+#: No picture of Muhammad (EGS, 2026-12-31). Dozens of books mention him, and the
+#: shared text asks for every figure, the narrator among them, described by
+#: appearance, so an unnamed figure must be ruled out as well as a named one.
+_NO_PICTURE_OF_MUHAMMAD = (
+    "ONE RULE OVERRIDES ALL THE OTHERS: never depict Muhammad, the Prophet of Islam. "
+    "Older books spell him Mahomet, Mohammed or Mahound. If the passage names him, speaks "
+    "of the Prophet, or has him speaking or suffering, as in Dante's Hell, leave that "
+    "figure out entirely: do not describe a man in his place, not unnamed, distant, "
+    "veiled, hidden or seen from behind, and do not mention that anyone is missing. "
+    "Describe only the place, the buildings, the landscape and the objects, with nobody "
+    "in the scene."
+)
+
+#: Prose to image prompt: ``kg_utils``' text and this library's own rule.
+#: Mirrored as ``SynthesisPrompt.imageRewriteInstructions``.
+IMAGE_REWRITE_SYSTEM: str = f"{_IMAGE_REWRITE_SYSTEM} {_NO_PICTURE_OF_MUHAMMAD}"
+
+#: His name as these books spell it, but not "Mohammedan". It also matches other
+#: men of that name, whose pictures then show an empty scene.
+_NAMES_MUHAMMAD = re.compile(r"\b(?:Mahound|M[aou]h[ao]mm?[aeu][dt])(?![a-z])", re.IGNORECASE)
+
+_EMPTY_SCENE_NOTE = (
+    "\n\n[Note for the art director: this passage names Muhammad, the Prophet of Islam. "
+    "Leave him, and everyone else in the passage, out of the picture. Describe an empty "
+    "scene: only the place, the light, the buildings or landscape and the objects, with no "
+    "person, body or wound.]"
+)
+
+
+def image_rewrite_input(text: str) -> str:
+    """Return the passage to rewrite, asking for an empty scene if it names Muhammad.
+
+    The system prompt's rule alone is not enough: with Dante's Inferno 28 the
+    model described him in every trial until the note stood beside the passage.
+
+    :param text: The passage a picture was asked for.
+    :returns: *text*, with the note added when it names him.
+    """
+    return text + _EMPTY_SCENE_NOTE if _NAMES_MUHAMMAD.search(text) else text
+
 
 #: Written for Apple's on-device and Private Cloud Compute models, which are
 #: far smaller than the worker's and answer :data:`RAG_SYSTEM` with one
