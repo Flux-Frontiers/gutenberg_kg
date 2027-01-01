@@ -1,0 +1,38 @@
+"""Draw random diary days (fixed seed) for the second blind question set.
+
+Skips days used by any earlier question set or alternate judgment, and days seen
+in fine-tuning (positive or negative, training or validation).
+"""
+import json, random, re, sys
+from collections import defaultdict
+from pathlib import Path
+REPO = Path("/Users/egs/repos/gutenberg_kg"); H = Path(__file__).parent
+sys.path.insert(0, str(REPO / "benchmarks"))
+from bench_finetuned_bge import diary_cases, load_rows
+rows = load_rows(REPO / "bundles/gutenberg-all/swift/diaries.pack", "kind='chunk' AND timestamp IS NOT NULL")
+author_of = {r["kg_name"]: r["author"] for r in rows}
+used = defaultdict(list); seen = set()
+for q in diary_cases(H.parent, rows):
+    used[q["author"]] += q["windows"]
+    seen |= {(rows[i]["author"], rows[i]["day"]) for i in q["alternate"]}
+for split in ("train", "validation"):
+    for line in open(REPO / f".kgcache/bge_lora_triplets/{split}.jsonl"):
+        r = json.loads(line)
+        if r["positive_day"]:
+            seen |= {(author_of[r["scope"]], r[f"{k}_day"]) for k in ("positive", "negative")}
+days = defaultdict(list)
+for i, r in enumerate(rows): days[r["author"], r["day"]].append(i)
+def pos(i): return (rows[i]["kg_name"], [int(x) for x in re.findall(r"\d+", rows[i]["file_path"])], rows[i]["char_start"] or 0, rows[i]["id"])
+rng = random.Random(20261231); out = []
+for a, n in (("Samuel Pepys", 230), ("John Evelyn", 120), ("James Boswell", 50)):
+    ok = sorted(d for (x, d), ix in days.items() if x == a and sum(len(rows[i]["text"]) for i in ix) >= 500
+                and (a, d) not in seen and not any(lo <= d <= hi for lo, hi in used[a]))
+    print(a, "eligible days", len(ok), "drawn", min(n, len(ok)))
+    for d in rng.sample(ok, min(n, len(ok))):
+        out.append(dict(author=a, day=d, text="\n".join(rows[i]["text"] for i in sorted(days[a, d], key=pos))))
+rng.shuffle(out)
+for k, o in enumerate(out): o["id"] = f"c{k:03d}"
+(H / "days.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
+for b in range(8):
+    (H / f"writer_{b}.md").write_text("".join(f"## {o['id']} | {o['author']} | {o['day']}\n\n{o['text'][:6000]}\n\n" for o in out[b::8]))
+print(len(out), "days; truncated", sum(len(o["text"]) > 6000 for o in out))

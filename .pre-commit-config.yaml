@@ -7,6 +7,8 @@ repos:
         # are the reason ia.clean_ocr strips lines before joining hyphens.
         exclude: '^tests/fixtures/ia/'
       - id: end-of-file-fixer
+        # Frozen question set, kept byte for byte to match its FROZEN.sha256.
+        exclude: '^benchmarks/blind_20261231/'
       - id: check-yaml
       - id: check-toml
       - id: check-merge-conflict
