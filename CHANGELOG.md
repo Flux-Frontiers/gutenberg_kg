@@ -8,6 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- *The Myths of the North American Indians* by Lewis Spence (Gutenberg #42390),
+  in `world-literature`. The library has 266 books. Its 255 subheadings are
+  restored from the Gutenberg HTML edition, page numbers are removed, and a
+  labeled note at the top says it is a 1914 retelling with outdated views.
+
 ### Changed
 
 - Picture prompts written from a passage no longer describe Muhammad. A passage

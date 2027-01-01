@@ -7,7 +7,7 @@ abstract: >
   It downloads public-domain works from Project Gutenberg and the Internet
   Archive, converts them to structured Markdown, and indexes them as
   queryable knowledge graphs via DocKG and KGRAG. The current corpus spans
-  265 works across 20 genres — 1,389,118 nodes, 5,450,991 edges — queryable
+  266 works across 20 genres — 1,396,375 nodes, 5,472,562 edges — queryable
   as independent genre corpora or as a unified knowledge graph.
 authors:
   - family-names: Suchanek

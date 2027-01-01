@@ -90,6 +90,14 @@
   "wikidata": "Q231944",
   "source": "wikidata"
  },
+ "anonymous": {
+  "name": "Anonymous",
+  "gender": null,
+  "accent": null,
+  "citizenship": [],
+  "wikidata": "Q567620",
+  "source": "wikidata"
+ },
  "anton_pavlovich_chekhov": {
   "name": "Anton Pavlovich Chekhov",
   "gender": "male",
@@ -999,6 +1007,17 @@
    "United Kingdom of Great Britain and Ireland"
   ],
   "wikidata": "Q38082",
+  "source": "wikidata"
+ },
+ "lewis_spence": {
+  "name": "Lewis Spence",
+  "gender": "male",
+  "accent": "en-GB",
+  "citizenship": [
+   "United Kingdom",
+   "United Kingdom of Great Britain and Ireland"
+  ],
+  "wikidata": "Q325589",
   "source": "wikidata"
  },
  "lucius_annaeus_seneca": {
