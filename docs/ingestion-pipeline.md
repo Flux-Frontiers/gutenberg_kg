@@ -77,7 +77,7 @@ not carry `corpus/`:
 - Verse chunks (the King James Bible and Apocrypha) get their verse numbers and
   verse breaks back in `nodes.text`. The vectors and `nodes_fts` keep the
   stripped text. `export-swift` copies `nodes.text`, so the app packs and the
-  web books get the numbers too.
+  web books get the numbers too; it leaves them out of the packs' word index.
 - A `chunk_gaps` table holds the whitespace the source has between each chunk
   and the next. The worker's Browse joins a chapter's chunks with it.
 

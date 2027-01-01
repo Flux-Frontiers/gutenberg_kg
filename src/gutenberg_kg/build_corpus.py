@@ -48,7 +48,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import sqlite3
 import time
@@ -59,6 +58,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gutenberg_kg.genres import ALL_GENRES
+from gutenberg_kg.serve.chapter_text import without_verse_numbers
 
 
 class BuildError(RuntimeError):
@@ -387,10 +387,6 @@ def ensure_diaries_built(dry_run: bool = False, quiet: bool = False) -> int:
     return rc
 
 
-#: A verse's own number, which doc_kg's verse chunker leaves out of the text.
-_VERSE_NUMBER = re.compile(r"^\d+:\d+\s+", re.MULTILINE)
-
-
 def restore_verse_text(sqlite_path: Path, corpus_root: Path) -> int:
     """Put verse numbers and verse breaks back into the King James chunks.
 
@@ -415,7 +411,7 @@ def restore_verse_text(sqlite_path: Path, corpus_root: Path) -> int:
                 path = corpus_root / file_path
                 sources[file_path] = path.read_text(encoding="utf-8") if path.is_file() else ""
             verses = sources[file_path][start:end].rstrip()
-            if verses != text and _VERSE_NUMBER.sub("", verses).split() == text.split():
+            if verses != text and without_verse_numbers(verses).split() == text.split():
                 updates.append((verses, node_id))
         with con:
             con.executemany("UPDATE nodes SET text = ? WHERE id = ?", updates)

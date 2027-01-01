@@ -36,8 +36,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   older bundle the repeats go and the blank lines stay. Diaries are unchanged.
 - The King James Bible and Apocrypha show their verse numbers, each verse on
   its own, in Browse and in search results. The library build stripped them from
-  the text it stored. Embeddings are unchanged. The app packs and the web books
-  take the numbers from the next library build.
+  the text it stored. The app packs and the web books take the numbers from the
+  next library build. Search is unchanged: the vectors and both word indexes
+  leave the numbers out.
 
 ## [1.51.0] - 2026-12-30
 

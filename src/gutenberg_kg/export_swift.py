@@ -90,6 +90,7 @@ from gutenberg_kg.author_voices import VOICES_PATH, read_voices, voice_for
 from gutenberg_kg.diary.notes import STORE_NOTES_NAME, notes_searched, place_notes, read_notes
 from gutenberg_kg.labeled_queries import LABELED_QUERIES, LabeledQuery
 from gutenberg_kg.pack_coverage import MAX_GAP_CHARS, check_packs
+from gutenberg_kg.serve.chapter_text import without_verse_numbers
 from gutenberg_kg.serve.fusion import RESCUE_TOLERANCE, merge_by_rank
 
 __all__ = [
@@ -1408,9 +1409,13 @@ def build_passage_pack(
         say("  building the FTS5 index over clean passage text…")
         con.executescript(_FTS_SCHEMA)
         # Not 'rebuild', which indexes every row: the notes stay out.
+        # Nor verse numbers, which would split a phrase that runs across two
+        # verses. Only verse chunks have a chapter.
+        con.create_function("without_verse_numbers", 1, without_verse_numbers, deterministic=True)
         con.execute(
             "INSERT INTO passages_fts(rowid, content) "
-            "SELECT rowid, content FROM passages WHERE editor_note = 0"
+            "SELECT rowid, CASE WHEN chapter IS NULL THEN content "
+            "ELSE without_verse_numbers(content) END FROM passages WHERE editor_note = 0"
         )
         con.commit()
         _stamp(

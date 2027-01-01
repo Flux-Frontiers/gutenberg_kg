@@ -8,8 +8,21 @@ starts the worker when it is imported.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Mapping, Sequence
+
+#: A verse's own number, which doc_kg's verse chunker leaves out of the text.
+_VERSE_NUMBER = re.compile(r"^\d+:\d+\s+", re.MULTILINE)
+
+
+def without_verse_numbers(text: str) -> str:
+    """Verse text as search sees it: the number that opens each verse removed.
+
+    :param text: A verse chunk's text.
+    :returns: The same words, without the numbers.
+    """
+    return _VERSE_NUMBER.sub("", text)
 
 
 def join_chunks(chunks: Sequence[Mapping]) -> str:

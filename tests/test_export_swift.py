@@ -980,6 +980,46 @@ class TestEditorNotes:
         assert pack.missing_vectors == 3
 
 
+class TestVerseNumbersInTheWordIndex:
+    """Readers see verse numbers; the word index does not."""
+
+    VERSES = (
+        "19:25 And he overthrew those cities.\n\n19:26 But his wife looked back from behind him."
+    )
+
+    @pytest.fixture
+    def pack(self, bundle, tmp_path):
+        con = sqlite3.connect(bundle / ".dockg" / "graph.sqlite")
+        con.execute("UPDATE nodes SET text = ? WHERE id = 's:1'", (self.VERSES,))
+        # A time at the start of a line in an ordinary book is not a verse.
+        con.execute(
+            "UPDATE nodes SET text = '5:45 the train left.', chapter = NULL WHERE id = 'c:2'"
+        )
+        con.commit()
+        con.close()
+        out = tmp_path / "verses"
+        export_swift(
+            ExportOptions(bundle=bundle, out=out, with_vectors=False, golden=False, force=True)
+        )
+        return out / "gutenberg.pack"
+
+    def _found(self, pack, expression):
+        sql = (
+            "SELECT p.id, p.content FROM passages_fts f JOIN passages p ON p.rowid = f.rowid "
+            "WHERE passages_fts MATCH ?"
+        )
+        return [(r["id"], r["content"]) for r in _rows(pack, sql, (expression,))]
+
+    def test_a_phrase_across_two_verses_is_found(self, pack):
+        assert self._found(pack, '"those cities but his wife"') == [("gutenberg:s:1", self.VERSES)]
+
+    def test_a_verse_number_is_not_a_word(self, pack):
+        assert self._found(pack, "26") == []
+
+    def test_a_number_in_an_ordinary_book_is_a_word(self, pack):
+        assert [i for i, _ in self._found(pack, "45")] == ["gutenberg:c:2"]
+
+
 class TestChunkGaps:
     """What separates two chunks in the source, so Browse can rejoin them."""
 
