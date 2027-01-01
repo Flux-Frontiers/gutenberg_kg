@@ -753,6 +753,7 @@ book's text after it was indexed. `build-corpus --update` does not see this: it
 matches on node ids, so the edited book keeps its old vectors.
 
 ```bash
+make check-library                            # gutenkg check-library: verse numbers, spacing, word index; --repair fixes
 make stale-books                              # gutenkg stale: names stale books, prints the next command
 make refresh-text GENRE="audel-electric"      # indices, full build-corpus, Swift packs, image, web catalog
 make scan-image                               # before a publish: fix what it lists
@@ -838,6 +839,7 @@ gutenberg_kg/
 │   ├── model_setup.py                      # Local model download (gutenkg init)
 │   ├── scene.py                            # Qt-free scene builder + seasons
 │   ├── sections.py                         # Oversized-section report (gutenkg audit --sections)
+│   ├── library_check.py                    # Is a built bundle fit to ship (gutenkg check-library)
 │   ├── stale.py                            # Books whose index predates their text (gutenkg stale)
 │   ├── vector_store.py                     # sqlite-vec store resolution
 │   ├── viz3d.py                            # 3-D KG visualisation (Qt viewer)
@@ -872,6 +874,7 @@ gutenberg_kg/
 │       ├── cmd_rebuild.py                  # gutenkg rebuild-indices
 │       ├── cmd_reregister.py               # gutenkg reregister
 │       ├── cmd_snapshot.py                 # gutenkg snapshot
+│       ├── cmd_check_library.py            # gutenkg check-library
 │       ├── cmd_stale.py                    # gutenkg stale
 │       ├── cmd_status.py                   # gutenkg status
 │       ├── cmd_viz3d.py                    # gutenkg viz3d

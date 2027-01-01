@@ -387,6 +387,45 @@ def ensure_diaries_built(dry_run: bool = False, quiet: bool = False) -> int:
     return rc
 
 
+def stripped_verses(con: sqlite3.Connection, corpus_root: Path) -> list[tuple[str, str]]:
+    """Verse chunks that lack the verse numbers and breaks their source has.
+
+    :param con: The open bundle graph.
+    :param corpus_root: Directory the nodes' ``file_path`` is relative to.
+    :return: ``(source text, id)`` for each. A chunk whose words are not the
+        source's (a corpus edited since the build) is left out.
+    """
+    found: list[tuple[str, str]] = []
+    sources: dict[str, str] = {}
+    for node_id, file_path, start, end, text in con.execute(
+        "SELECT id, file_path, char_start, char_end, text FROM nodes "
+        "WHERE kind = 'chunk' AND content_type = 'verse'"
+    ):
+        if file_path not in sources:
+            path = corpus_root / file_path
+            sources[file_path] = path.read_text(encoding="utf-8") if path.is_file() else ""
+        verses = sources[file_path][start:end].rstrip()
+        if verses != text and without_verse_numbers(verses).split() == text.split():
+            found.append((verses, node_id))
+    return found
+
+
+def source_gaps(con: sqlite3.Connection, corpus_root: Path) -> list[tuple[str, str]]:
+    """The whitespace the source has between each chunk and the next.
+
+    :param con: The open bundle graph.
+    :param corpus_root: Directory the nodes' ``file_path`` is relative to.
+    :return: ``(gap, id)`` for each chunk with a known gap.
+    """
+    from gutenberg_kg.export_swift import chunk_gaps  # noqa: PLC0415
+
+    rows = con.execute(
+        "SELECT id, file_path, char_start, text FROM nodes "
+        "WHERE kind = 'chunk' ORDER BY file_path, char_start"
+    ).fetchall()
+    return chunk_gaps(rows, corpus_root)
+
+
 def restore_verse_text(sqlite_path: Path, corpus_root: Path) -> int:
     """Put verse numbers and verse breaks back into the King James chunks.
 
@@ -397,22 +436,10 @@ def restore_verse_text(sqlite_path: Path, corpus_root: Path) -> int:
 
     :param sqlite_path: The bundle's ``graph.sqlite``.
     :param corpus_root: Directory the nodes' ``file_path`` is relative to.
-    :return: How many chunks were restored. A chunk whose words are not the
-        source's (a corpus edited since the build) is left alone.
+    :return: How many chunks were restored.
     """
-    updates: list[tuple[str, str]] = []
-    sources: dict[str, str] = {}
     with closing(sqlite3.connect(sqlite_path)) as con:
-        for node_id, file_path, start, end, text in con.execute(
-            "SELECT id, file_path, char_start, char_end, text FROM nodes "
-            "WHERE kind = 'chunk' AND content_type = 'verse'"
-        ):
-            if file_path not in sources:
-                path = corpus_root / file_path
-                sources[file_path] = path.read_text(encoding="utf-8") if path.is_file() else ""
-            verses = sources[file_path][start:end].rstrip()
-            if verses != text and without_verse_numbers(verses).split() == text.split():
-                updates.append((verses, node_id))
+        updates = stripped_verses(con, corpus_root)
         with con:
             con.executemany("UPDATE nodes SET text = ? WHERE id = ?", updates)
     return len(updates)
@@ -429,14 +456,8 @@ def write_chunk_gaps(sqlite_path: Path, corpus_root: Path) -> int:
     :param corpus_root: Directory the nodes' ``file_path`` is relative to.
     :return: How many chunks got a gap.
     """
-    from gutenberg_kg.export_swift import chunk_gaps  # noqa: PLC0415
-
     with closing(sqlite3.connect(sqlite_path)) as con:
-        rows = con.execute(
-            "SELECT id, file_path, char_start, text FROM nodes "
-            "WHERE kind = 'chunk' ORDER BY file_path, char_start"
-        ).fetchall()
-        gaps = chunk_gaps(rows, corpus_root)
+        gaps = source_gaps(con, corpus_root)
         with con:
             con.execute("DROP TABLE IF EXISTS chunk_gaps")
             con.execute("CREATE TABLE chunk_gaps (gap_after TEXT NOT NULL, id TEXT PRIMARY KEY)")

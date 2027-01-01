@@ -1417,6 +1417,15 @@ def build_passage_pack(
             "SELECT rowid, CASE WHEN chapter IS NULL THEN content "
             "ELSE without_verse_numbers(content) END FROM passages WHERE editor_note = 0"
         )
+        from gutenberg_kg.library_check import verses_indexed_with_numbers  # noqa: PLC0415
+
+        verses = con.execute(
+            "SELECT rowid, content FROM passages "
+            "WHERE kind = 'chunk' AND chapter IS NOT NULL AND editor_note = 0"
+        ).fetchall()
+        numbered = verses_indexed_with_numbers(con, "passages_fts", verses)
+        if numbered:
+            raise ExportError(f"{numbered:,} verse chunks have verse numbers in the word index")
         con.commit()
         _stamp(
             con,
@@ -2256,6 +2265,15 @@ def export_swift(options: ExportOptions, *, progress=None) -> ExportReport:
         )
 
     bundle = locate_bundle(Path(options.bundle))
+    # Before the old packs are cleared, so a refusal leaves them in place.
+    from gutenberg_kg.library_check import library_problems  # noqa: PLC0415
+
+    problems = library_problems(bundle.graph, CORPUS_ROOT)
+    if problems:
+        raise ExportError(
+            f"{options.bundle} is not fit to export: {'; '.join(problems)}. "
+            "Run `gutenkg check-library --repair`."
+        )
     out = options.resolved_out()
     if out.exists() and any(out.iterdir()):
         if not options.force:

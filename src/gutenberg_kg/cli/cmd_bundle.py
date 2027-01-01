@@ -26,7 +26,9 @@ from gutenberg_kg.bundle_spec import (
 )
 from gutenberg_kg.cli.cmd_export_swift import _human
 from gutenberg_kg.cli.main import cli
+from gutenberg_kg.cli.options import CORPUS_ROOT
 from gutenberg_kg.export_swift import ExportError, ExportOptions, export_swift
+from gutenberg_kg.library_check import library_problems
 
 #: Mirrors the Makefile's own ``IMAGE`` variable (Decision 8: the repository
 #: name is fixed, only the tag varies). Two copies rather than one shared
@@ -348,6 +350,12 @@ def bundle_image(spec_path: Path, runtime: str | None):
     if not dockg_dir.exists():
         raise click.ClickException(
             f"{dockg_dir} does not exist — run `gutenkg bundle build` first."
+        )
+    problems = library_problems(dockg_dir / "graph.sqlite", CORPUS_ROOT)
+    if problems:
+        raise click.ClickException(
+            f"{spec.name} is not fit to image: {'; '.join(problems)}. "
+            f"Run `gutenkg check-library --bundle {spec.name} --repair`."
         )
 
     chosen = runtime or _detect_runtime()
