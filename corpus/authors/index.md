@@ -100,6 +100,7 @@
 | [Laozi](laozi/author.md) | — | — | 1 |
 | [Leo Tolstoy](leo_tolstoy/author.md) | 1828 | 1910 | 5 |
 | [Lewis Carroll](lewis_carroll/author.md) | 1832 | 1898 | 1 |
+| [Lewis Spence](lewis_spence/author.md) | 1874 | 1955 | 1 |
 | [Lucius Annaeus Seneca](lucius_annaeus_seneca/author.md) | — | 65 | 1 |
 | [M. G. Lewis](m_g_lewis/author.md) | 1775 | 1818 | 1 |
 | [M. R. James](m_r_james/author.md) | 1862 | 1936 | 1 |

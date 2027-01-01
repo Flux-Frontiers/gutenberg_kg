@@ -9,3 +9,4 @@
 8800	The Divine Comedy (Cary)
 7164	Gitanjali (Tagore)
 1004	The Divine Comedy (Longfellow)
+42390	The Myths of the North American Indians
