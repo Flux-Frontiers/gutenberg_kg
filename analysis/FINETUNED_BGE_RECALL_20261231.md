@@ -162,7 +162,7 @@ The secondary row at weight 1 gains 21 and loses 10 at ten (p = .071), mostly on
 
 Limits: AI agents wrote the questions while looking at the answer, and only the source day counts as right. Today's app also scores higher here (66% at five) than on the 140 (63%).
 
-Questions, rules and hashes are in `~/daylines_test/blind_20261231/`. Ranks are in `.kgcache/diary_fusion/blind.json`. Now that they have been scored, these questions are a regression set.
+Questions, source days, rules and hashes are in [benchmarks/blind_20261231/](../benchmarks/blind_20261231/PROTOCOL.md). Ranks are in `.kgcache/diary_fusion/blind.json`. Now that they have been scored, these questions are a regression set.
 
 ## Interpretation and limitations
 
@@ -173,7 +173,7 @@ Questions, rules and hashes are in `~/daylines_test/blind_20261231/`. Ranks are 
 
 ## Reproduction
 
-Benchmark implementation: [bench_finetuned_bge.py](../benchmarks/bench_finetuned_bge.py). It uses local pack files and original frozen questions under `~/daylines_test/`, plus the published BIRCO snapshot in the scratch cache. Run with the trained merged checkpoint and already downloaded data present:
+Benchmark implementation: [bench_finetuned_bge.py](../benchmarks/bench_finetuned_bge.py). It uses local pack files and the earlier frozen questions (47, 50 and 140) under `~/daylines_test/`, plus the published BIRCO snapshot in the scratch cache. Run with the trained merged checkpoint and already downloaded data present:
 
 ```bash
 HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 \

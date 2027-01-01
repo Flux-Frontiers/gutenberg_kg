@@ -190,9 +190,9 @@ def book_check(args, base, lock):
     show(f"books, if changed to {rule}", score(rule, cands, gold), today)
 
 
-def fresh_cases(history):
+def fresh_cases():
     """The second blind set: one question per diary day, all days new."""
-    folder = history / "blind_20261231"
+    folder = Path(__file__).parent / "blind_20261231"
     days = {d["id"]: d for d in json.loads((folder / "days.json").read_text())}
     return [
         dict(
@@ -229,7 +229,7 @@ def main():
     rows = load_rows(pack, "kind='chunk' AND timestamp IS NOT NULL")
     confirm = args.stage in ("confirm", "blind")
     if args.stage == "blind":
-        cases = fresh_cases(args.history)
+        cases = fresh_cases()
     else:
         cases = [
             q
