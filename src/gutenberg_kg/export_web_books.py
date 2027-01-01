@@ -38,6 +38,7 @@ from gutenberg_kg.export_web import (
     parse_reference,
     slug_from_title,
 )
+from gutenberg_kg.serve.chapter_text import join_chunks
 from gutenberg_kg.serve.diary_browse import format_diary_date
 
 DEFAULT_PACKS = REPO_ROOT / "bundles" / "gutenberg-all" / "swift"
@@ -56,39 +57,6 @@ def _connect(pack: Path) -> sqlite3.Connection:
     con = sqlite3.connect(f"file:{pack}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     return con
-
-
-def join_chunks(chunks: list[sqlite3.Row]) -> str:
-    """A chapter's text from its chunks, in reading order.
-
-    A chunk recording ``gap_after`` is followed by exactly that whitespace, so
-    a seam in the middle of a line stays one line. Chunks that overlap lose
-    the repeated text, but only when the overlapping characters agree; any
-    other seam is a blank line, as before ``gap_after`` existed.
-
-    :param chunks: Rows with ``char_start``, ``content`` and ``gap_after``
-        (NULL in a pack that predates it).
-    :returns: The joined text.
-    """
-    text = ""
-    previous = None
-    for chunk in chunks:
-        content = chunk["content"]
-        if previous is None:
-            text = content
-        else:
-            gap = previous["gap_after"]
-            overlap = previous["char_start"] + len(previous["content"]) - chunk["char_start"]
-            if gap is not None:
-                text += gap + content
-            elif overlap >= len(content) and previous["content"].endswith(content):
-                continue  # wholly inside the previous chunk; keep it as the one to trim against
-            elif 0 < overlap < len(content) and previous["content"].endswith(content[:overlap]):
-                text += content[overlap:]
-            else:
-                text += "\n\n" + content
-        previous = chunk
-    return text
 
 
 def book_chapters(con: sqlite3.Connection, file_path: str) -> list[dict]:
