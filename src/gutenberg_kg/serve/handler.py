@@ -90,6 +90,7 @@ from kg_utils.worker import handle_aux_ops
 from gutenberg_kg.author_voices import VOICES_PATH, read_voices
 from gutenberg_kg.diary_meta import DIARY_META as _DIARY_META
 from gutenberg_kg.diary_meta import diary_slug as _diary_slug
+from gutenberg_kg.serve.chapter_text import chapter_text
 from gutenberg_kg.serve.cors import CORS_ENV, cors_origins
 from gutenberg_kg.serve.diary_browse import diary_chapter as _diary_chapter
 from gutenberg_kg.serve.diary_browse import diary_chapters as _diary_chapters
@@ -1010,7 +1011,7 @@ def _get_chapters(genre: str, book: str) -> dict:
 
 
 def _get_chapter(genre: str, book: str, section_id: str) -> dict:
-    """Reconstruct one chapter's text by concatenating its chunks in order.
+    """Reconstruct one chapter's text by joining its chunks in order.
 
     :param genre: Genre slug.
     :param book: Book directory name.
@@ -1042,10 +1043,13 @@ def _get_chapter(genre: str, book: str, section_id: str) -> dict:
         start = sections[index]["char_start"]
         end = sections[index + 1]["char_start"] if index + 1 < len(sections) else None
         chunks = store.query_nodes(kinds=["chunk"], file_path=file_path)
-        text = "\n\n".join(
-            c["text"]
-            for c in chunks
-            if c["char_start"] >= start and (end is None or c["char_start"] < end)
+        text = chapter_text(
+            store.con,
+            [
+                c
+                for c in chunks
+                if c["char_start"] >= start and (end is None or c["char_start"] < end)
+            ],
         )
         return {
             "title": sections[index].get("title") or sections[index].get("name"),

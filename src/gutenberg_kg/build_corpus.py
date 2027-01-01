@@ -48,9 +48,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import sqlite3
 import time
 from collections import defaultdict
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -382,6 +385,67 @@ def ensure_diaries_built(dry_run: bool = False, quiet: bool = False) -> int:
         [], BuildDiariesOptions(force=False, dry_run=dry_run, quiet=quiet)
     )
     return rc
+
+
+#: A verse's own number, which doc_kg's verse chunker leaves out of the text.
+_VERSE_NUMBER = re.compile(r"^\d+:\d+\s+", re.MULTILINE)
+
+
+def restore_verse_text(sqlite_path: Path, corpus_root: Path) -> int:
+    """Put verse numbers and verse breaks back into the King James chunks.
+
+    doc_kg's verse chunker strips them, so the embedding sees only the words.
+    Readers want them, so run this after embedding: the vectors and the word
+    index keep the stripped form, and ``nodes.text`` becomes the source's own
+    text. Safe to run on a bundle that is already built.
+
+    :param sqlite_path: The bundle's ``graph.sqlite``.
+    :param corpus_root: Directory the nodes' ``file_path`` is relative to.
+    :return: How many chunks were restored. A chunk whose words are not the
+        source's (a corpus edited since the build) is left alone.
+    """
+    updates: list[tuple[str, str]] = []
+    sources: dict[str, str] = {}
+    with closing(sqlite3.connect(sqlite_path)) as con:
+        for node_id, file_path, start, end, text in con.execute(
+            "SELECT id, file_path, char_start, char_end, text FROM nodes "
+            "WHERE kind = 'chunk' AND content_type = 'verse'"
+        ):
+            if file_path not in sources:
+                path = corpus_root / file_path
+                sources[file_path] = path.read_text(encoding="utf-8") if path.is_file() else ""
+            verses = sources[file_path][start:end].rstrip()
+            if verses != text and _VERSE_NUMBER.sub("", verses).split() == text.split():
+                updates.append((verses, node_id))
+        with con:
+            con.executemany("UPDATE nodes SET text = ? WHERE id = ?", updates)
+    return len(updates)
+
+
+def write_chunk_gaps(sqlite_path: Path, corpus_root: Path) -> int:
+    """Record in the bundle's graph what the source has between chunks.
+
+    The worker's Browse joins a chapter's chunks with it. The image does not
+    carry ``corpus/``, so the spacing has to be recorded at build time. Safe to
+    run on a bundle that is already built.
+
+    :param sqlite_path: The bundle's ``graph.sqlite``.
+    :param corpus_root: Directory the nodes' ``file_path`` is relative to.
+    :return: How many chunks got a gap.
+    """
+    from gutenberg_kg.export_swift import chunk_gaps  # noqa: PLC0415
+
+    with closing(sqlite3.connect(sqlite_path)) as con:
+        rows = con.execute(
+            "SELECT id, file_path, char_start, text FROM nodes "
+            "WHERE kind = 'chunk' ORDER BY file_path, char_start"
+        ).fetchall()
+        gaps = chunk_gaps(rows, corpus_root)
+        with con:
+            con.execute("DROP TABLE IF EXISTS chunk_gaps")
+            con.execute("CREATE TABLE chunk_gaps (gap_after TEXT NOT NULL, id TEXT PRIMARY KEY)")
+            con.executemany("INSERT INTO chunk_gaps VALUES (?, ?)", gaps)
+    return len(gaps)
 
 
 def _dir_size_mb(path: Path) -> float:
@@ -802,6 +866,13 @@ def run_build_corpus(genres: list[str], opts: BuildCorpusOptions) -> int:
             kg_all.prune_index(quiet=opts.quiet)
 
         kg_all.close()
+
+        # After embedding, so the vectors keep the stripped verse text. The gaps
+        # come second: they are measured from the text the chunks now hold.
+        print("[3/4] recording the source's verse numbers and spacing …")
+        print(f"  verse chunks  : {restore_verse_text(sqlite_path, CORPUS_ROOT):,}")
+        print(f"  chunk gaps    : {write_chunk_gaps(sqlite_path, CORPUS_ROOT):,}")
+
         # The embedding cache (.json / .jsonl) is a build-only intermediate — it can
         # be several GB and must never ship in the bundle. Remove BOTH variants so a
         # stale cache from a prior or killed run can't bloat the bundle (and the image

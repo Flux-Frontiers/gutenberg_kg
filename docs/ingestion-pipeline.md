@@ -71,6 +71,32 @@ All genres in a strategy group are processed together in one DocKG pass.
 **Output:** `bundles/gutenberg-all/.dockg/graph.sqlite`
 743,649 nodes · all genres in one table
 
+After embedding, the build adds two things for readers, because the image does
+not carry `corpus/`:
+
+- Verse chunks (the King James Bible and Apocrypha) get their verse numbers and
+  verse breaks back in `nodes.text`. The vectors and `nodes_fts` keep the
+  stripped text. `export-swift` copies `nodes.text`, so the app packs and the
+  web books get the numbers too.
+- A `chunk_gaps` table holds the whitespace the source has between each chunk
+  and the next. The worker's Browse joins a chapter's chunks with it.
+
+To add both to a bundle that is already built, without a rebuild, run them in
+this order:
+
+```python
+from gutenberg_kg.build_corpus import (
+    BUNDLES_ROOT,
+    CORPUS_ROOT,
+    restore_verse_text,
+    write_chunk_gaps,
+)
+
+graph = BUNDLES_ROOT / "gutenberg-all/.dockg/graph.sqlite"
+restore_verse_text(graph, CORPUS_ROOT)
+write_chunk_gaps(graph, CORPUS_ROOT)
+```
+
 ---
 
 ## Stage 3 — Embedding  `[2/4]`

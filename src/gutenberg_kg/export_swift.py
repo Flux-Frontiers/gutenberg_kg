@@ -84,6 +84,7 @@ from collections.abc import Hashable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from gutenberg_kg.author_voices import VOICES_PATH, read_voices, voice_for
 from gutenberg_kg.diary.notes import STORE_NOTES_NAME, notes_searched, place_notes, read_notes
@@ -1223,6 +1224,39 @@ def insert_notes(
     return inserted, guessed
 
 
+def chunk_gaps(
+    rows: Sequence[tuple[Any, str, int, str]], corpus_root: Path
+) -> list[tuple[str, Any]]:
+    """What the source has after each chunk that is followed by another.
+
+    A chunk whose text is not its source slice at ``char_start`` (a truncated
+    passage, or a corpus edited since the build) is left out.
+
+    :param rows: ``(key, file_path, char_start, text)``, ordered by file and offset.
+    :param corpus_root: Directory the chunks' ``file_path`` is relative to.
+    :returns: ``(gap, key)`` for each chunk with a known gap.
+    """
+    gaps: list[tuple[str, Any]] = []
+    source: str | None = None
+    source_path: str | None = None
+    for (key, file_path, start, content), following in zip(rows, rows[1:]):
+        if following[1] != file_path:
+            continue
+        if file_path != source_path:
+            path = corpus_root / file_path
+            source = path.read_text(encoding="utf-8") if path.is_file() else None
+            source_path = file_path
+        if source is None or source[start : start + len(content)] != content:
+            continue
+        next_start, next_content = following[2], following[3]
+        if source[next_start : next_start + len(next_content)] != next_content:
+            continue
+        gap = chunk_gap(source, start + len(content), next_start)
+        if gap is not None:
+            gaps.append((gap, key))
+    return gaps
+
+
 def fill_chunk_gaps(con: sqlite3.Connection, kg_name: str, corpus_root: Path) -> int:
     """Set ``gap_after`` on each chunk of *kg_name* from its source document.
 
@@ -1241,24 +1275,7 @@ def fill_chunk_gaps(con: sqlite3.Connection, kg_name: str, corpus_root: Path) ->
         "   AND char_start IS NOT NULL ORDER BY file_path, char_start",
         (kg_name,),
     ).fetchall()
-    updates: list[tuple[str, int]] = []
-    source: str | None = None
-    source_path: str | None = None
-    for (rowid, file_path, start, content), following in zip(rows, rows[1:]):
-        if following[1] != file_path:
-            continue
-        if file_path != source_path:
-            path = corpus_root / file_path
-            source = path.read_text(encoding="utf-8") if path.is_file() else None
-            source_path = file_path
-        if source is None or source[start : start + len(content)] != content:
-            continue
-        next_start, next_content = following[2], following[3]
-        if source[next_start : next_start + len(next_content)] != next_content:
-            continue
-        gap = chunk_gap(source, start + len(content), next_start)
-        if gap is not None:
-            updates.append((gap, rowid))
+    updates = chunk_gaps(rows, corpus_root)
     con.executemany("UPDATE passages SET gap_after = ? WHERE rowid = ?", updates)
     con.commit()
     return len(updates)

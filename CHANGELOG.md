@@ -27,6 +27,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   day is in the top five for 80, from 75, and in the top 12 for 102, from 94.
   These searches take about 60 ms, from about 1.1 s.
 
+### Fixed
+
+- The worker's `get_chapter` returns a chapter as the source has it. It put a
+  blank line between every two chunks, inside paragraphs and verse lines too,
+  and repeated the words that two chunks share. `build-corpus` now records the
+  source's spacing in the bundle (`chunk_gaps` in `graph.sqlite`). With an
+  older bundle the repeats go and the blank lines stay. Diaries are unchanged.
+- The King James Bible and Apocrypha show their verse numbers, each verse on
+  its own, in Browse and in search results. The library build stripped them from
+  the text it stored. Embeddings are unchanged. The app packs and the web books
+  take the numbers from the next library build.
+
 ## [1.51.0] - 2026-12-30
 
 ### Changed
