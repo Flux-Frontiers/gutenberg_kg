@@ -81,20 +81,13 @@ not carry `corpus/`:
 - A `chunk_gaps` table holds the whitespace the source has between each chunk
   and the next. The worker's Browse joins a chapter's chunks with it.
 
-To add both to a bundle that is already built, without a rebuild, run them in
-this order:
+`gutenkg check-library` compares both with the source files, and checks that the
+word index has no verse numbers. `export-swift`, `gutenkg bundle image` and
+`make build` run the same check and stop if it fails. To fix a bundle that is
+already built, in seconds and without a rebuild:
 
-```python
-from gutenberg_kg.build_corpus import (
-    BUNDLES_ROOT,
-    CORPUS_ROOT,
-    restore_verse_text,
-    write_chunk_gaps,
-)
-
-graph = BUNDLES_ROOT / "gutenberg-all/.dockg/graph.sqlite"
-restore_verse_text(graph, CORPUS_ROOT)
-write_chunk_gaps(graph, CORPUS_ROOT)
+```bash
+gutenkg check-library --repair
 ```
 
 ---

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
+from doc_kg.store import GraphStore
 
 from gutenberg_kg.cli import cmd_bundle
 from gutenberg_kg.export_swift import ExportOptions, ExportReport
@@ -244,11 +245,21 @@ class TestBundleImage:
         assert result.exit_code != 0
         assert "bundle build" in str(result.output) + str(result.exception)
 
+    def test_a_library_that_fails_its_check_is_not_imaged(self, tmp_path, runner, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        spec_path = _write_spec(tmp_path, "reb", REBUILD_SPEC)
+        (tmp_path / "bundles" / "philosophy-mini" / ".dockg").mkdir(parents=True)
+
+        result = runner.invoke(cmd_bundle.bundle_image, [str(spec_path), "--runtime", "docker"])
+        assert result.exit_code == 1
+        assert "not fit to image" in result.output
+
     def test_no_runtime_available_refuses(self, tmp_path, runner, monkeypatch):
         monkeypatch.chdir(tmp_path)
         spec_path = _write_spec(tmp_path, "reb", REBUILD_SPEC)
         dockg = tmp_path / "bundles" / "philosophy-mini" / ".dockg"
         dockg.mkdir(parents=True)
+        GraphStore(dockg / "graph.sqlite").write([], [], wipe=True, quiet=True)
         monkeypatch.setattr(cmd_bundle, "_detect_runtime", lambda: None)
 
         result = runner.invoke(cmd_bundle.bundle_image, [str(spec_path)])
@@ -260,6 +271,7 @@ class TestBundleImage:
         spec_path = _write_spec(tmp_path, "reb", REBUILD_SPEC)
         dockg = tmp_path / "bundles" / "philosophy-mini" / ".dockg"
         dockg.mkdir(parents=True)
+        GraphStore(dockg / "graph.sqlite").write([], [], wipe=True, quiet=True)
         monkeypatch.setattr(cmd_bundle, "_detect_runtime", lambda: "docker")
 
         captured = {}
@@ -285,6 +297,7 @@ class TestBundleImage:
         spec_path = _write_spec(tmp_path, "reb", REBUILD_SPEC)
         dockg = tmp_path / "bundles" / "philosophy-mini" / ".dockg"
         dockg.mkdir(parents=True)
+        GraphStore(dockg / "graph.sqlite").write([], [], wipe=True, quiet=True)
         monkeypatch.setattr(cmd_bundle, "_detect_runtime", lambda: "docker")
 
         class FailedResult:

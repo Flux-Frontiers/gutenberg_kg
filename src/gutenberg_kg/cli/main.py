@@ -22,6 +22,7 @@ from gutenberg_kg.cli import (  # noqa: E402, F401
     cmd_bundle,
     cmd_catalog_sync,
     cmd_chat,
+    cmd_check_library,
     cmd_chunk_diaries,
     cmd_converse,
     cmd_download,

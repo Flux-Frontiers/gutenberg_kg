@@ -271,7 +271,7 @@ endif
 # `gutenkg` on PATH. Override with e.g. `make GUTENKG=gutenkg build-corpus`.
 GUTENKG     ?= poetry run gutenkg
 
-.PHONY: bootstrap init spacy-model chunk-diaries audit-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all scan-image prune kill down-all runtime-guard publish-worker-image pull-worker-image models check-models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
+.PHONY: check-library bootstrap init spacy-model chunk-diaries audit-diaries build-diaries build-corpus export-swift export-web-catalog export-web-books stale-books refresh-text check-pins setup build build-all rebuild rebuild-all scan-image prune kill down-all runtime-guard publish-worker-image pull-worker-image models check-models runimage-server image-agent-install image-agent-uninstall sdxl-server sdxl-fetch chat up stop down query logs clean docs
 
 # One-command install for a fresh clone. Uses the system python3, not Poetry,
 # because it has to run before Poetry or the venv exist. Flags map to variables
@@ -368,6 +368,12 @@ refresh-text:
 # drifted image cannot be produced in the first place.
 check-pins:
 	@python3 scripts/check_pins.py
+
+# The bundle going into an image has the source's verse numbers and spacing, and
+# a word index without the numbers. `gutenkg check-library --repair` fixes it.
+check-library:
+	@$(resolve_spec) \
+	$(GUTENKG) check-library --bundle $$BUNDLE
 
 # Build the image under EVERY runtime installed on this machine, rather than
 # only the one RUNTIME selects. Docker and Apple's `container` CLI keep
@@ -559,7 +565,7 @@ setup:
 	@container system start --enable-kernel-install
 	@echo "Apple container runtime ready."
 
-build: check-pins setup
+build: check-pins check-library setup
 	@$(resolve_spec) \
 	container build $(BUILD_FLAGS) $(HF_SECRET) -f docker/Dockerfile \
 	  --build-arg BUNDLE=$$BUNDLE -t $(IMAGE):$$IMAGE_TAG .
@@ -568,7 +574,7 @@ build: check-pins setup
 # `container registry login docker.io` once. Then delete the image the push
 # replaced (scripts/prune_hub_image.py; needs DOCKERHUB_USERNAME and
 # DOCKERHUB_TOKEN, and skips with a note without them).
-publish-worker-image: check-pins setup
+publish-worker-image: check-pins check-library setup
 	@$(resolve_spec) \
 	OLD=$$(python3 scripts/prune_hub_image.py digest $(REGISTRY_IMAGE):$$IMAGE_TAG); \
 	container build --no-cache --pull $(BUILD_FLAGS) $(HF_SECRET) $(IMAGE_LABELS) \
@@ -687,7 +693,7 @@ setup:
 	@docker info >/dev/null 2>&1 || { echo "Docker daemon not running — start Docker Desktop, or use RUNTIME=apple."; exit 1; }
 	@echo "Docker runtime ready."
 
-build: check-pins
+build: check-pins check-library
 	@$(resolve_spec) \
 	docker build $(BUILD_FLAGS) $(HF_SECRET) -f docker/Dockerfile \
 	  --build-arg BUNDLE=$$BUNDLE -t $(IMAGE):$$IMAGE_TAG .
@@ -698,7 +704,7 @@ build: check-pins
 # `docker login` once. Then delete the image the push replaced, which Docker
 # Hub would otherwise keep untagged (scripts/prune_hub_image.py; needs
 # DOCKERHUB_USERNAME and DOCKERHUB_TOKEN, and skips with a note without them).
-publish-worker-image: check-pins
+publish-worker-image: check-pins check-library
 	@docker buildx inspect $(BUILDX_BUILDER) >/dev/null 2>&1 || \
 	  docker buildx create --name $(BUILDX_BUILDER) --driver docker-container >/dev/null
 	@$(resolve_spec) \

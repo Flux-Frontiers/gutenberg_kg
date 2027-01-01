@@ -358,6 +358,7 @@ make logs        # follow worker logs
 | `make chunk-diaries` | re-chunk `.diary/` from committed `<book>.md` (always `--force`, so a parser change propagates) |
 | `make build-diaries` | rebuild `.diarykg/` indices (depends on `chunk-diaries`; prerequisite for `build-corpus`) |
 | `make build-corpus` | rebuild the DocKG + diary bundle (~24 min) |
+| `make check-library` | check the built bundle's verse numbers, spacing and word index; runs before every image build |
 | `make stale-books` | list books whose text is newer than their index, and a stale bundle |
 | `make refresh-text GENRE="..."` | after text changes: force-rebuild those genres' indices, full `build-corpus`, Swift packs, image under every runtime, web catalog |
 | `make build` | build the Docker image (bakes the bundle in) |

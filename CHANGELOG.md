@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- `gutenkg check-library` checks a built bundle's verse numbers, spacing and word
+  index against `corpus/`, and `--repair` fixes the first two without a rebuild.
+  `export-swift`, `gutenkg bundle image`, `make build` and
+  `make publish-worker-image` stop when the check fails.
 - *The Myths of the North American Indians* by Lewis Spence (Gutenberg #42390),
   in `world-literature`. The library has 266 books. Its 255 subheadings are
   restored from the Gutenberg HTML edition, page numbers are removed, and a
