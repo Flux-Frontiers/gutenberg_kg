@@ -30,6 +30,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   writer (Boswell) or the diaries have nothing. On 140 blind questions the right
   day is in the top five for 80, from 75, and in the top 12 for 102, from 94.
   These searches take about 60 ms, from about 1.1 s.
+- The lock and the worker image's pins move to doc-kg 0.36.0 and kgmodule-utils
+  0.42.0. The MCP tools' `query` and `pack` list every direct match before any
+  neighbor. The worker has its own search, which is unchanged.
 
 ### Fixed
 

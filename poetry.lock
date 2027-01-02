@@ -1291,19 +1291,19 @@ files = [
 
 [[package]]
 name = "doc-kg"
-version = "0.35.1"
+version = "0.36.0"
 description = "A tool to build a semantically searchable knowledge graph from markdown and text documents"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "doc_kg-0.35.1-py3-none-any.whl", hash = "sha256:ae9b9d61b2a5b43c77bffe1e8e8cf3402dc319f27c9cd3d46ea818e804d9b5f0"},
-    {file = "doc_kg-0.35.1.tar.gz", hash = "sha256:9ce6beefba4648417f868c5fd7f1e939e222b6902c837892487e9fc0febf626d"},
+    {file = "doc_kg-0.36.0-py3-none-any.whl", hash = "sha256:eb3f342a0c4cc1da06ca1cf138b6f627f1f2a299e1df4facdc242558531c6ff5"},
+    {file = "doc_kg-0.36.0.tar.gz", hash = "sha256:bc5a03d4792f447af0719a93b08549494b7a3f8eaa3286a2ae0b9c3fb78195db"},
 ]
 
 [package.dependencies]
 click = ">=8.1.0,<9"
-kgmodule-utils = {version = ">=0.40.0", extras = ["mcp", "pdf", "semantic"]}
+kgmodule-utils = {version = ">=0.42.0", extras = ["mcp", "pdf", "semantic"]}
 pyyaml = ">=6.0.0"
 rich = ">=14.3.3,<15"
 tqdm = ">=4.60"
@@ -2180,14 +2180,14 @@ viz3d = ["PyQt5 (>=5.15.0)", "markdown (>=3.6)", "param (>=2.0.0)", "pyvista (>=
 
 [[package]]
 name = "kgmodule-utils"
-version = "0.41.0"
+version = "0.42.0"
 description = "Shared types, graph store, semantic index, and pipeline base for the KGModule SDK"
 optional = false
 python-versions = "<3.14,>=3.12"
 groups = ["main"]
 files = [
-    {file = "kgmodule_utils-0.41.0-py3-none-any.whl", hash = "sha256:6ffff3781feb2b836adc385556d8fcd56e25305eb60f03ac27be29a1d49bdb53"},
-    {file = "kgmodule_utils-0.41.0.tar.gz", hash = "sha256:3540b592035e7aac3f01f4d6c21ae88433e0b0846bbfe32911404c24ad441941"},
+    {file = "kgmodule_utils-0.42.0-py3-none-any.whl", hash = "sha256:f0280e118a5bdf27f224c96eb7497d6f5275cc7f2b54a52dab70c87d9c60ea88"},
+    {file = "kgmodule_utils-0.42.0.tar.gz", hash = "sha256:438c8bbb5e1ae26c752eb672a56d85ed4f3d6922d94c68b3270f08f3c3622189"},
 ]
 
 [package.dependencies]
